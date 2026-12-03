@@ -1,3 +1,7 @@
+/**
+ * Hook that checks the token from the verification email and signs the user
+ * in.
+ */
 import { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/app/features/toast/hooks/useToast";

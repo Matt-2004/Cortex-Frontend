@@ -1,3 +1,7 @@
+/**
+ * Shared text inputs: the auth-form input with label and error message, and a
+ * simpler input with an optional icon.
+ */
 "use client";
 
 import {

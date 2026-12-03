@@ -1,3 +1,6 @@
+/**
+ * Error screen shown when an /auth page fails to load.
+ */
 "use client";
 
 import { KeyRound } from "lucide-react";

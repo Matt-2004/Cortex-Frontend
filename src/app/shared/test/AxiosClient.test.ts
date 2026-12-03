@@ -1,5 +1,9 @@
+/**
+ * Tests for normalizeError (in axios-error.ts), which turns Axios errors into
+ * the older ErrorResponse.
+ */
 import { AxiosError } from "axios";
-import { normalizeError } from "./axios-error";
+import { normalizeError } from "../utils/API/axios-error";
 
 describe("normalizeError", () => {
   it("prefers HTTP response status over payload status", () => {

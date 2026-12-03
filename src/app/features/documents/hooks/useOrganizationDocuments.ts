@@ -1,3 +1,7 @@
+/**
+ * Hook that loads one organization's documents and, for owners and admins, its
+ * plan usage.
+ */
 "use client";
 
 import { useCallback } from "react";

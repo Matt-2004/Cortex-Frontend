@@ -1,3 +1,6 @@
+/**
+ * Server route that lets a signed-in user accept an organization invitation.
+ */
 import {
   backendApiFetch,
   badRequest,

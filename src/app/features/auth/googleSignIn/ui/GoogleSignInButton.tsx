@@ -1,3 +1,6 @@
+/**
+ * "Continue with Google" button that starts Google sign-in.
+ */
 "use client";
 
 import { useState } from "react";

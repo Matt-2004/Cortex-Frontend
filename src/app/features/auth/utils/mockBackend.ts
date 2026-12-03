@@ -1,5 +1,5 @@
 import { BACKEND_API_URL } from "@/app/shared/utils/config";
-import { MainResponse } from "@/app/shared/types.ts/main-response";
+import { MainResponse } from "@/app/shared/types/main-response";
 
 /* ────────────────────────────────────────────────────────────
  * TEMPORARY demo mode for auth, used until the backend URL is set.

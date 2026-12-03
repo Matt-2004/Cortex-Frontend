@@ -1,3 +1,6 @@
+/**
+ * The landing page's top bar: the logo, Console and Start free.
+ */
 import Link from "next/link";
 import { Brand, Container, primaryButtonLook } from "./primitives";
 

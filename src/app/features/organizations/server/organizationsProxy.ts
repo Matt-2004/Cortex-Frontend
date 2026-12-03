@@ -1,3 +1,7 @@
+/**
+ * Server helper that forwards organization requests to the backend with the
+ * user's session.
+ */
 import "server-only";
 import {
   backendApiFetch,

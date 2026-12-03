@@ -1,3 +1,7 @@
+/**
+ * Billing tab: the organization's plan, status and usage, and plan changes
+ * through Stripe.
+ */
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";

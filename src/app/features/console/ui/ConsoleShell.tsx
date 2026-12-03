@@ -1,3 +1,7 @@
+/**
+ * The console frame: sidebar, session check and page header; also decides
+ * whether the Organizations tab shows.
+ */
 "use client";
 
 import {

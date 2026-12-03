@@ -1,3 +1,7 @@
+/**
+ * Page for one organization: its header and the Members, Invitations, Settings
+ * and Billing tabs.
+ */
 "use client";
 
 import { useCallback } from "react";

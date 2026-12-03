@@ -1,3 +1,7 @@
+/**
+ * Organizations page: a table of every organization the user belongs to, and a
+ * form to create one.
+ */
 "use client";
 
 import { useCallback, useEffect, useState, type FormEvent } from "react";

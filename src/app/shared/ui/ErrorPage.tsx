@@ -1,3 +1,6 @@
+/**
+ * Shared error screen with a message, a "Try again" button and a link home.
+ */
 "use client";
 
 import { useEffect, useState, type ReactNode } from "react";

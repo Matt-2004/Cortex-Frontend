@@ -1,3 +1,7 @@
+/**
+ * Hook that loads data for a console screen, tracks loading and errors, and
+ * can reload it.
+ */
 "use client";
 
 import {

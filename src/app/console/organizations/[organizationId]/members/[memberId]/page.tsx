@@ -1,3 +1,6 @@
+/**
+ * Console page for one member of an organization.
+ */
 import { Suspense } from "react";
 import type { Metadata } from "next";
 import {

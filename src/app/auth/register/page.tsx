@@ -1,3 +1,6 @@
+/**
+ * Create-account page (/auth/register); shows the Register form.
+ */
 import { Metadata } from "next";
 import Register from "../../features/auth/signUp/ui/Register";
 

@@ -1,3 +1,7 @@
+/**
+ * Server route that sends a chat question to the AI service and streams the
+ * answer back to the browser.
+ */
 import { aiFetch, relayJson, withAiService } from "@/app/features/ai/server/aiServiceClient";
 import type { ChatRequestBody, ChatTurn } from "@/app/features/ai/types/ai.types";
 

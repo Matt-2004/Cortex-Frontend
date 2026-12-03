@@ -1,3 +1,6 @@
+/**
+ * Server route that forwards an email-and-password sign-in to the backend.
+ */
 import { backendPost, badRequest, pickStrings, readJson, relay, withBackend } from "@/app/features/auth/server/backendClient";
 
 /** POST /api/auth/login — body: { email, password } */

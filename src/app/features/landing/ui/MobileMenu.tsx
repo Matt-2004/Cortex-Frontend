@@ -1,3 +1,7 @@
+/**
+ * Menu button and panel for header links on small screens. Not imported
+ * anywhere at the moment.
+ */
 "use client";
 
 import { useState } from "react";

@@ -1,3 +1,7 @@
+/**
+ * Header links that mark which landing page section you are reading. Not
+ * imported anywhere at the moment.
+ */
 "use client";
 
 import { useEffect, useState } from "react";

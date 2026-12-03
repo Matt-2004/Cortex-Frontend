@@ -1,3 +1,7 @@
+/**
+ * Tests for resetPasswordAction, the server action that sets a new password
+ * through the older API.
+ */
 import { resetPasswordAction } from "../utils/resetPasswordAction";
 import { postFetch } from "@/app/shared/utils/API/AxiosClient";
 

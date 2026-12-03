@@ -1,3 +1,7 @@
+/**
+ * Server route that opens the Stripe customer portal for an organization's
+ * billing.
+ */
 import {
   backendApiFetch,
   forwardCredentials,

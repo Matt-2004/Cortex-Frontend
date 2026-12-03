@@ -1,3 +1,7 @@
+/**
+ * Server routes to list an organization's pending invitations and to send a
+ * new one.
+ */
 import {
   proxyOrganizations,
   segment,

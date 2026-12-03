@@ -1,3 +1,7 @@
+/**
+ * Invitation page: shows who invited you and lets you sign in, register or
+ * join.
+ */
 "use client";
 
 import Link from "next/link";
@@ -14,7 +18,7 @@ import {
 import {
   GOOGLE_CALLBACK_PATH,
   GoogleSignInButton,
-} from "@/app/features/auth/ui/GoogleSignInButton";
+} from "@/app/features/auth/googleSignIn/ui/GoogleSignInButton";
 import { formatDate } from "@/app/features/console/ui/consoleUi";
 import {
   roleLabel,

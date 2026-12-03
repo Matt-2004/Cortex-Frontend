@@ -1,3 +1,7 @@
+/**
+ * Hook that handles API errors in one place: toasts, the sign-in redirect for
+ * expired sessions, and form field errors.
+ */
 "use client";
 
 import { useCallback } from "react";

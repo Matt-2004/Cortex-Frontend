@@ -1,3 +1,7 @@
+/**
+ * Hook that loads the user's organizations and remembers which one is chosen
+ * for documents.
+ */
 "use client";
 
 import { useCallback, useState } from "react";

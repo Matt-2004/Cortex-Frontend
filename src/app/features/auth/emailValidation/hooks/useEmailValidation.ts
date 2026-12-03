@@ -1,3 +1,7 @@
+/**
+ * Hook for the email form: sends a password-reset link (through
+ * emailValidationAction) or a new verification email (through authApi).
+ */
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { useToast } from "@/app/features/toast/hooks/useToast";

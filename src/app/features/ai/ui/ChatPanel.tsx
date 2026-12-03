@@ -1,3 +1,7 @@
+/**
+ * Console chat screen where you ask the assistant questions and see its
+ * streamed, cited answers.
+ */
 "use client";
 
 import { useEffect, useRef, useState, type ReactNode } from "react";

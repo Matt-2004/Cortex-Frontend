@@ -1,3 +1,7 @@
+/**
+ * Older Axios client that calls the backend's /api/v1 API from server actions,
+ * with token refresh and retries.
+ */
 "use server";
 
 import {
@@ -9,7 +13,7 @@ import { getServerAccessToken } from "@/app/shared/utils/AuthUtils/tokenUtils";
 import axios from "axios";
 import { EmailValidationRequest } from "@/app/features/auth/emailValidation/types/email-validation-request";
 import { SignUpDTO } from "@/app/features/auth/signUp/types/sign-up-dto";
-import { MainResponse } from "@/app/shared/types.ts/main-response";
+import { MainResponse } from "@/app/shared/types/main-response";
 import { normalizeError } from "./axios-error";
 import { cookies } from "next/headers";
 import { Tokens } from "@/app/features/auth/signIn/types/sign-in-response";

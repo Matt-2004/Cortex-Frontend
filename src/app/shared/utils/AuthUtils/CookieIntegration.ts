@@ -1,3 +1,7 @@
+/**
+ * Server action from the older auth code that stores the access and refresh
+ * tokens in cookies.
+ */
 "use server";
 
 import { Tokens } from "@/app/features/auth/signIn/types/sign-in-response";

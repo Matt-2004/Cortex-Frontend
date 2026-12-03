@@ -1,3 +1,7 @@
+/**
+ * Hook for the reset-password form: checks the new password and sends it with
+ * the reset token through resetPasswordAction.
+ */
 import { useRef, useState } from "react";
 import { useToast } from "@/app/features/toast/hooks/useToast";
 import { ResetPasswordSchema } from "@/app/features/auth/utils/typeSchema";

@@ -1,3 +1,6 @@
+/**
+ * Helpers that format plan prices and file sizes for display.
+ */
 import type { PlanDto } from "../types/subscription.types";
 
 /** Display only: every value comes from the backend. */

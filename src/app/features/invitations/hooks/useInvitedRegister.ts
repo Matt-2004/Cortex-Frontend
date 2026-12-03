@@ -1,3 +1,7 @@
+/**
+ * Hook for the invited sign-up form: creates the account, which also joins the
+ * organization.
+ */
 "use client";
 
 import { useRef, useState } from "react";

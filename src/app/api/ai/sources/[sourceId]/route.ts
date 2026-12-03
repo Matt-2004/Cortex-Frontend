@@ -1,3 +1,6 @@
+/**
+ * Server route that removes one source from the AI service's knowledge base.
+ */
 import { aiFetch, relayJson, withAiService } from "@/app/features/ai/server/aiServiceClient";
 
 /** DELETE /api/ai/sources/{sourceId} — remove one document from the knowledge base. */

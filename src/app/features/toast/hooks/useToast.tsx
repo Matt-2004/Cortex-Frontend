@@ -1,3 +1,6 @@
+/**
+ * Hook that lets components show toast notifications.
+ */
 "use client";
 
 import { ToastContext } from "@/app/features/toast/provider/ToastProvider";

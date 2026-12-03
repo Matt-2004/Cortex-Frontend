@@ -1,3 +1,6 @@
+/**
+ * Turns Axios errors into the older ErrorResponse; used by AxiosClient.
+ */
 import axios, { AxiosError } from "axios";
 import { ErrorResponse } from "../errors/errorResponse";
 

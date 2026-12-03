@@ -1,3 +1,7 @@
+/**
+ * Server route that asks the backend to send the email verification link
+ * again.
+ */
 import { backendPost, badRequest, pickStrings, readJson, relay, withBackend } from "@/app/features/auth/server/backendClient";
 
 /** POST /api/auth/resend-verification — body: { email } */

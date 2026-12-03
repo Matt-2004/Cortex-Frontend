@@ -1,3 +1,6 @@
+/**
+ * Badge that shows a document's status as reported by the backend.
+ */
 import { Badge, type BadgeTone } from "@/app/features/console/ui/consoleUi";
 import type { DocumentStatus } from "../types/document.types";
 

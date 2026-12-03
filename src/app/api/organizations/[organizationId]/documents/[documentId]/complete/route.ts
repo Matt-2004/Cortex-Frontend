@@ -1,3 +1,7 @@
+/**
+ * Server route that tells the backend a document's file has finished uploading
+ * to storage.
+ */
 import {
   backendApiFetch,
   forwardCredentials,

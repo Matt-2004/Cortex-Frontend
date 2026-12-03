@@ -1,3 +1,7 @@
+/**
+ * Hook for the Google callback page: turns the Google sign-in into Cortex
+ * session cookies, then redirects.
+ */
 "use client";
 
 import { useEffect, useRef, useState } from "react";

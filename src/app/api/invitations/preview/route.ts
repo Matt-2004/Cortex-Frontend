@@ -1,3 +1,7 @@
+/**
+ * Public server route that returns an invitation's details: who invited whom,
+ * to which organization.
+ */
 import type { NextRequest } from "next/server";
 import {
   backendApiFetch,

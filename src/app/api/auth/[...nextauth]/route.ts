@@ -1,3 +1,7 @@
+/**
+ * NextAuth's route for the Google sign-in flow, using the settings in
+ * src/auth.ts.
+ */
 import NextAuth from "next-auth";
 
 import { authOptions } from "@/auth";

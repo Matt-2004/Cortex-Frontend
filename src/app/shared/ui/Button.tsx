@@ -1,3 +1,6 @@
+/**
+ * Shared button that can show a loading state.
+ */
 "use client";
 
 import clsx from "clsx";

@@ -1,3 +1,7 @@
+/**
+ * Sends a file's bytes straight to storage, using the upload link from the
+ * backend.
+ */
 import {
   ApiError,
   NETWORK_ERROR_STATUS,

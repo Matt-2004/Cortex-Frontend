@@ -1,3 +1,6 @@
+/**
+ * Sign-in screen: the email-and-password form and Google sign-in.
+ */
 "use client";
 
 import { useEffect, useRef } from "react";
@@ -14,7 +17,7 @@ import {
   authPrimaryButtonClassName,
 } from "../../ui/AuthComponents";
 import { useSignIn } from "../hooks/useSignIn";
-import { GoogleSignInButton } from "../../ui/GoogleSignInButton";
+import { GoogleSignInButton } from "../../googleSignIn/ui/GoogleSignInButton";
 
 const Login = () => {
   const {

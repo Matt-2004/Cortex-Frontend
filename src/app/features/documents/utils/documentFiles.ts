@@ -1,3 +1,6 @@
+/**
+ * Helpers that check a file before upload and give its type a readable name.
+ */
 import { formatBytes } from "@/app/features/organizations/utils/planFormat";
 import {
   DOCUMENT_RULES,

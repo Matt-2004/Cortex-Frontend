@@ -1,3 +1,7 @@
+/**
+ * Page opened from an invitation email link, where a person joins an
+ * organization.
+ */
 import type { Metadata } from "next";
 import { Suspense } from "react";
 import InvitationPage from "@/app/features/invitations/ui/InvitationPage";

@@ -1,3 +1,6 @@
+/**
+ * Layout for the sign-in page; sets its title and description.
+ */
 import { Metadata } from "next"
 import { ReactNode } from "react"
 

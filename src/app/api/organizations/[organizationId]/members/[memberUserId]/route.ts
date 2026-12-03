@@ -1,3 +1,6 @@
+/**
+ * Server routes to change a member's role or remove them from an organization.
+ */
 import {
   proxyOrganizations,
   segment,

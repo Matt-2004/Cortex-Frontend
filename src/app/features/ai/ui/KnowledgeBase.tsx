@@ -1,3 +1,7 @@
+/**
+ * Console knowledge base screen: add content and see an organization's
+ * uploaded documents.
+ */
 "use client";
 
 import { useCallback, useEffect, useState } from "react";

@@ -1,3 +1,6 @@
+/**
+ * Small loading spinner.
+ */
 import React from "react";
 import { clsx } from "clsx";
 

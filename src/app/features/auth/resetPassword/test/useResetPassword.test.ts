@@ -1,3 +1,6 @@
+/**
+ * Tests for the useResetPassword hook.
+ */
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { useResetPassword } from "../hooks/useResetPassword";
 import { useAuthForm } from "@/app/shared/hooks/useAuthForm";

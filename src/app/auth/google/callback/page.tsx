@@ -1,3 +1,7 @@
+/**
+ * Page that Google sign-in returns to; it finishes signing the user in, then
+ * redirects.
+ */
 "use client";
 
 import { useGoogleSession } from "@/app/features/auth/googleSignIn/hooks/useGoogleSession";

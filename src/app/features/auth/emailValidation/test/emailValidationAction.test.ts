@@ -1,3 +1,7 @@
+/**
+ * Tests for emailValidationAction, the server action that sends reset and
+ * verification emails through the older API.
+ */
 import { emailValidationAction } from "../utils/emailValidationAction";
 import { postFetch } from "@/app/shared/utils/API/AxiosClient";
 

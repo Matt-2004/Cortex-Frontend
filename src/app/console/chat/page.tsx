@@ -1,3 +1,6 @@
+/**
+ * Console chat page (/console/chat), where you test the assistant.
+ */
 import type { Metadata } from "next";
 import { ChatPanel } from "@/app/features/ai/ui/ChatPanel";
 

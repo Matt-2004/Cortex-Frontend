@@ -1,3 +1,7 @@
+/**
+ * Hook that uploads a document in three steps: start, send the file to
+ * storage, complete.
+ */
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";

@@ -1,3 +1,7 @@
+/**
+ * Server route that checks an uploaded file and sends it to the AI service's
+ * knowledge base.
+ */
 import { aiFetch, relayJson, withAiService } from "@/app/features/ai/server/aiServiceClient";
 
 const MAX_UPLOAD_BYTES = 20 * 1024 * 1024; // matches the AI service default (CORTEX_AI_MAX_UPLOAD_MB=20)

@@ -1,3 +1,6 @@
+/**
+ * Form to set a new password, opened from the reset link in the email.
+ */
 "use client";
 
 import Button from "@/app/shared/ui/Button";

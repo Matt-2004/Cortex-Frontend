@@ -1,3 +1,6 @@
+/**
+ * Tests for the ResetPassword form screen.
+ */
 import React from "react";
 import { fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";

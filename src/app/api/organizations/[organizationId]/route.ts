@@ -1,3 +1,6 @@
+/**
+ * Server routes to read and update one organization (its name and logo).
+ */
 import {
   proxyOrganizations,
   segment,
