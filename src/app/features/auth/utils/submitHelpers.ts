@@ -1,4 +1,4 @@
-import { MainResponse } from "@/app/shared/types.ts/main-response";
+import { MainResponse } from "@/app/shared/types/main-response";
 
 /** Response used when a submit throws unexpectedly (network, server action crash…). */
 export const unexpectedErrorResponse = (

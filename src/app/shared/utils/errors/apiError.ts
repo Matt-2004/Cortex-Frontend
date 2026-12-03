@@ -1,4 +1,4 @@
-import type { ProblemDetails } from "@/app/shared/types.ts/problem-details";
+import type { ProblemDetails } from "@/app/shared/types/problem-details";
 
 /** Status used when the request never got a response (offline, DNS, CORS…). */
 export const NETWORK_ERROR_STATUS = 0;

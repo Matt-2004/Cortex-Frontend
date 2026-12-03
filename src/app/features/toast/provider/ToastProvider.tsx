@@ -1,7 +1,7 @@
 "use client";
 
 import { Tokens } from "@/app/features/auth/signIn/types/sign-in-response";
-import { MainResponse } from "@/app/shared/types.ts/main-response";
+import { MainResponse } from "@/app/shared/types/main-response";
 import {
   safeErrorMessage,
   safeSuccessMessage,

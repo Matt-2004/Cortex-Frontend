@@ -14,7 +14,7 @@ import {
   authPrimaryButtonClassName,
 } from "../../ui/AuthComponents";
 import { useSignIn } from "../hooks/useSignIn";
-import { GoogleSignInButton } from "../../ui/GoogleSignInButton";
+import { GoogleSignInButton } from "../../googleSignIn/ui/GoogleSignInButton";
 
 const Login = () => {
   const {

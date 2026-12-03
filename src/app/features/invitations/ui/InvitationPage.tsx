@@ -14,7 +14,7 @@ import {
 import {
   GOOGLE_CALLBACK_PATH,
   GoogleSignInButton,
-} from "@/app/features/auth/ui/GoogleSignInButton";
+} from "@/app/features/auth/googleSignIn/ui/GoogleSignInButton";
 import { formatDate } from "@/app/features/console/ui/consoleUi";
 import {
   roleLabel,
