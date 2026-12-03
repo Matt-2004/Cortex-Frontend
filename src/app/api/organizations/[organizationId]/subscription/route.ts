@@ -1,3 +1,6 @@
+/**
+ * Server route that returns an organization's current plan, status and usage.
+ */
 import {
   proxyOrganizations,
   segment,

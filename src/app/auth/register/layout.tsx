@@ -1,3 +1,6 @@
+/**
+ * Layout for the create-account page; sets its title and description.
+ */
 import { Metadata } from "next"
 
 export default function RegisterLayout({

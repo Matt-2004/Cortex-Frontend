@@ -1,3 +1,7 @@
+/**
+ * Shows one chat message: the answer with citation links, its sources and any
+ * product recommendations.
+ */
 "use client";
 
 import { Fragment, useState } from "react";

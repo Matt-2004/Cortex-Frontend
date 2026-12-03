@@ -1,3 +1,6 @@
+/**
+ * Invitations tab: invite people by email and revoke pending invitations.
+ */
 "use client";
 
 import { useCallback, useState, type FormEvent } from "react";

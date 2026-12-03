@@ -1,3 +1,7 @@
+/**
+ * Validation rules (zod) for the auth forms, including the shared password
+ * rules.
+ */
 import z from "zod";
 import { AUTH_LIMITS } from "../types/auth-api.types";
 

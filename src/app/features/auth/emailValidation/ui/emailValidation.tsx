@@ -1,3 +1,7 @@
+/**
+ * Form that asks for an email to send a password-reset link or a new
+ * verification link.
+ */
 "use client";
 
 import type { ReactNode } from "react";

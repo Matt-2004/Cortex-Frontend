@@ -1,3 +1,7 @@
+/**
+ * Hook for the sign-in form: checks the fields, signs in through authApi and
+ * redirects; can resend the verification email.
+ */
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { LoginSchema } from "../../utils/typeSchema";

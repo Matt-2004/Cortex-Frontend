@@ -1,3 +1,7 @@
+/**
+ * Form input types for authentication from the older auth code: login, forgot
+ * password, reset password and profile.
+ */
 export interface LoginInputDTO {
   usernameOrEmail: string;
   password: string;

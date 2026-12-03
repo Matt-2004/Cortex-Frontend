@@ -1,3 +1,7 @@
+/**
+ * Server route that exchanges a Google ID token for a Cortex session through
+ * the backend.
+ */
 import { backendPost, badRequest, pickStrings, readJson, relay, withBackend } from "@/app/features/auth/server/backendClient";
 
 /** POST /api/auth/google-session — body: { idToken } (Google ID token) */

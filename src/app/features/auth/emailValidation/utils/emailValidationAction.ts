@@ -1,3 +1,9 @@
+/**
+ * Server action (older approach) that sends a password-reset or verification
+ * email by calling the backend's /api/v1 API through AxiosClient, not through
+ * our /api routes. The email form uses it only for reset links. With no
+ * backend URL set, it returns a demo success.
+ */
 "use server";
 
 import { isBackendConfigured, mockAuthResponse } from "../../utils/mockBackend";

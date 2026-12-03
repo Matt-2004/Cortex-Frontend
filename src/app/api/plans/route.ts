@@ -1,3 +1,6 @@
+/**
+ * Server route that returns the public list of pricing plans.
+ */
 import {
   backendApiFetch,
   relay,

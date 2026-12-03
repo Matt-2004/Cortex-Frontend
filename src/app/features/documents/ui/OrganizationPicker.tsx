@@ -1,3 +1,6 @@
+/**
+ * Picker for which organization's documents to show and upload to.
+ */
 "use client";
 
 import { useId } from "react";

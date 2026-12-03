@@ -1,3 +1,7 @@
+/**
+ * Reads the access token from the older access_token cookie on the server.
+ * Used by AxiosClient.
+ */
 import { cookies } from "next/headers";
 
 export const SESSION_ACCESS_TOKEN_KEY = "session_access_token";

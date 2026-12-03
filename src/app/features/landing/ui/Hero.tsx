@@ -1,3 +1,7 @@
+/**
+ * The landing page's first section: the headline, a short pitch and the chat
+ * demo.
+ */
 import Link from "next/link";
 import { HeroChatDemo } from "./HeroChatDemo";
 import { Mark, Section, primaryButton, textLink } from "./primitives";

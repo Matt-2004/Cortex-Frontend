@@ -1,3 +1,7 @@
+/**
+ * NextAuth settings for Google sign-in; keeps the Google ID token so it can be
+ * exchanged for a Cortex session.
+ */
 import type { NextAuthOptions } from "next-auth";
 import GoogleProvider from "next-auth/providers/google";
 

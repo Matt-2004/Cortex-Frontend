@@ -1,3 +1,7 @@
+/**
+ * Invitation page: shows who invited you and lets you sign in, register or
+ * join.
+ */
 "use client";
 
 import Link from "next/link";

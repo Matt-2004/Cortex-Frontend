@@ -1,3 +1,7 @@
+/**
+ * Server route that gets a short-lived download link for a document's original
+ * file.
+ */
 import {
   proxyOrganizations,
   segment,

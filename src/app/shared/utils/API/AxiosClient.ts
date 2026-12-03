@@ -1,3 +1,7 @@
+/**
+ * Older Axios client that calls the backend's /api/v1 API from server actions,
+ * with token refresh and retries.
+ */
 "use server";
 
 import {

@@ -1,3 +1,6 @@
+/**
+ * Server route that renews the session cookies through the backend.
+ */
 import { backendPost, forwardCredentials, readJson, relay, withBackend } from "@/app/features/auth/server/backendClient";
 import type { RefreshRequest } from "@/app/features/auth/types/auth-api.types";
 

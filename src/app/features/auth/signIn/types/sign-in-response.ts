@@ -1,3 +1,6 @@
+/**
+ * Types for sign-in responses and session tokens from the older auth code.
+ */
 import { MainResponse } from "@/app/shared/types/main-response";
 
 export interface Tokens {

@@ -1,3 +1,6 @@
+/**
+ * Sign-up form for invited people; the email is fixed by the invitation.
+ */
 "use client";
 
 import { useEffect, useRef } from "react";

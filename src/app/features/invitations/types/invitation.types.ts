@@ -1,3 +1,7 @@
+/**
+ * Invitation types and paths: the invited sign-up request, where to go after
+ * joining, and the invitation link.
+ */
 /** `RegisterInvitedRequest`: create the invited account (the email comes from the invitation). */
 export interface RegisterInvitedRequest {
   token: string;

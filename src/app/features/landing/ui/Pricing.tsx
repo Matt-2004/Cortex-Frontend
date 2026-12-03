@@ -1,3 +1,7 @@
+/**
+ * Pricing section: loads the plans from the backend and shows them side by
+ * side.
+ */
 "use client";
 
 import { useEffect, useState } from "react";

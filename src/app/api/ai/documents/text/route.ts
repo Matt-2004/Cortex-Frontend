@@ -1,3 +1,7 @@
+/**
+ * Server route that adds pasted text (a title and its text) to the AI
+ * service's knowledge base.
+ */
 import { aiFetch, relayJson, withAiService } from "@/app/features/ai/server/aiServiceClient";
 
 /** POST /api/ai/documents/text — add pasted text ({ title, text }). */

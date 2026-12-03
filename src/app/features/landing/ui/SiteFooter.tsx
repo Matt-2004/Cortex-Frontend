@@ -1,3 +1,6 @@
+/**
+ * The landing page footer: brand, section links and page links.
+ */
 import Link from "next/link";
 import { PAGE_LINKS, SECTION_LINKS } from "./navLinks";
 import { Brand, Container } from "./primitives";

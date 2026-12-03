@@ -1,3 +1,7 @@
+/**
+ * Server route that returns the signed-in user from the backend, using the
+ * session cookies.
+ */
 import { backendFetch, forwardCredentials, relay, withBackend } from "@/app/features/auth/server/backendClient";
 
 /**

@@ -1,3 +1,6 @@
+/**
+ * Page for one member: their details, role change, and remove or leave.
+ */
 "use client";
 
 import { useCallback, useState, type FormEvent } from "react";

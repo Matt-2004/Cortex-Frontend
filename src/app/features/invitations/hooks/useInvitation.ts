@@ -1,3 +1,7 @@
+/**
+ * Hook for the invitation page: loads the invitation and the user, and works
+ * out what to show.
+ */
 "use client";
 
 import { useCallback, useRef, useState } from "react";

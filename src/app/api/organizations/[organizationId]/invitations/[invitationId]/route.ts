@@ -1,3 +1,6 @@
+/**
+ * Server route that revokes a pending invitation.
+ */
 import {
   proxyOrganizations,
   segment,

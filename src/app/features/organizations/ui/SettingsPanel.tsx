@@ -1,3 +1,6 @@
+/**
+ * Settings tab: rename the organization, set its logo and see its details.
+ */
 "use client";
 
 import { useState, type FormEvent } from "react";

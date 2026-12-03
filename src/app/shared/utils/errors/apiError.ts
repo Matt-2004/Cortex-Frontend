@@ -1,3 +1,7 @@
+/**
+ * ApiError, the error thrown by every browser API call, and helpers that build
+ * it from responses.
+ */
 import type { ProblemDetails } from "@/app/shared/types/problem-details";
 
 /** Status used when the request never got a response (offline, DNS, CORS…). */

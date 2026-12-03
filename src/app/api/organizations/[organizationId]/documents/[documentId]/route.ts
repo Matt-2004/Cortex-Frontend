@@ -1,3 +1,6 @@
+/**
+ * Server routes to read or delete one document of an organization.
+ */
 import {
   proxyOrganizations,
   segment,

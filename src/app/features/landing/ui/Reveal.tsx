@@ -1,3 +1,6 @@
+/**
+ * Wrapper that makes its children rise into view once, when scrolled to.
+ */
 "use client";
 
 import { useEffect, useRef, type ReactNode } from "react";

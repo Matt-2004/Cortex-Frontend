@@ -1,3 +1,7 @@
+/**
+ * Server route that asks the AI service to read a public web page and add it
+ * to the knowledge base.
+ */
 import { aiFetch, relayJson, withAiService } from "@/app/features/ai/server/aiServiceClient";
 
 /** POST /api/ai/urls — fetch a public web page and add it ({ url }). */

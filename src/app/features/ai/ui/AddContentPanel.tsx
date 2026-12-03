@@ -1,3 +1,7 @@
+/**
+ * Knowledge base panel for adding content: upload files, add a web page, or
+ * paste text.
+ */
 "use client";
 
 import { useId, useState, type ReactNode } from "react";

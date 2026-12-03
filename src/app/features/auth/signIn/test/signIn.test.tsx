@@ -1,4 +1,6 @@
-// Login.test.tsx
+/**
+ * Tests for the Login form.
+ */
 import React from "react";
 import { render, screen } from "@testing-library/react";
 import "@testing-library/jest-dom";

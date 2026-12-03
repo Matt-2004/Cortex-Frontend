@@ -1,3 +1,6 @@
+/**
+ * Server routes to list an organization's documents and to start a new upload.
+ */
 import {
   proxyOrganizations,
   segment,

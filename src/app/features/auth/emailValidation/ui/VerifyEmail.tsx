@@ -1,3 +1,7 @@
+/**
+ * Verify-email screen: verifies the link's token, shows "check your inbox", or
+ * offers to resend.
+ */
 "use client";
 
 import { useSearchParams } from "next/navigation";

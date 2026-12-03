@@ -1,3 +1,7 @@
+/*
+ * Global styles: Tailwind setup, design tokens (colours, corners, shadows) and
+ * shared animations.
+ */
 @import "tailwindcss";
 
 :root {

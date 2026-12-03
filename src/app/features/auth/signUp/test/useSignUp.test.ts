@@ -1,3 +1,7 @@
+/**
+ * Tests written for the useSignUp hook. They import ../utils/signUpAction,
+ * which no longer exists, so they cannot run as written.
+ */
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { useSignUp } from "../hooks/useSignUp";
 import { useAuthForm } from "@/app/shared/hooks/useAuthForm";

@@ -1,3 +1,7 @@
+/**
+ * "Upload files" tab: uploads files to an organization and shows each file's
+ * progress.
+ */
 "use client";
 
 import { useEffect, useId, useRef, useState } from "react";

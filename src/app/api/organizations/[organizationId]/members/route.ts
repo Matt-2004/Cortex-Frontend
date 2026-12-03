@@ -1,3 +1,6 @@
+/**
+ * Server route that lists the members of an organization.
+ */
 import {
   proxyOrganizations,
   segment,

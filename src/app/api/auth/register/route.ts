@@ -1,3 +1,7 @@
+/**
+ * Server route that forwards a new account sign-up (name, email, password) to
+ * the backend.
+ */
 import { backendPost, badRequest, pickStrings, readJson, relay, withBackend } from "@/app/features/auth/server/backendClient";
 
 /** POST /api/auth/register — body: { name, email, password } */

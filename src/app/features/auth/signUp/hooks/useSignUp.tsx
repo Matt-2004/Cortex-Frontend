@@ -1,3 +1,7 @@
+/**
+ * Hook for the register form: checks the fields, creates the account through
+ * authApi, then shows "check your inbox".
+ */
 import { useRef, useState } from "react";
 import { useRouter } from "next/navigation";
 import { RegisterSchema, toFullName } from "../../utils/typeSchema";

@@ -1,3 +1,6 @@
+/**
+ * Tests for the useEmailValidation hook.
+ */
 import { act, renderHook, waitFor } from "@testing-library/react";
 import { useEmailValidation } from "../hooks/useEmailValidation";
 import { useAuthForm } from "@/app/shared/hooks/useAuthForm";

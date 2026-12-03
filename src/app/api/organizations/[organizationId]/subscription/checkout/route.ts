@@ -1,3 +1,6 @@
+/**
+ * Server route that starts a Stripe Checkout to change an organization's plan.
+ */
 import {
   proxyOrganizations,
   segment,

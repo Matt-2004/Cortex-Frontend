@@ -1,3 +1,6 @@
+/**
+ * Table of an organization's uploaded documents, with download and delete.
+ */
 "use client";
 
 import { useState, type ReactNode } from "react";

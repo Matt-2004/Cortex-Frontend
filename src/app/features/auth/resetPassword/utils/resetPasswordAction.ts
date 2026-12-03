@@ -1,3 +1,8 @@
+/**
+ * Server action (older approach) that sends the new password to the backend's
+ * /api/v1 API through AxiosClient, not through our /api routes. With no
+ * backend URL set, it returns a demo success.
+ */
 "use server";
 
 import { isBackendConfigured, mockAuthResponse } from "../../utils/mockBackend";

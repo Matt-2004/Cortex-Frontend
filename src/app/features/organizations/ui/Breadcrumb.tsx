@@ -1,3 +1,6 @@
+/**
+ * Breadcrumb trail for organization pages (Organizations / name / page).
+ */
 import Link from "next/link";
 
 const linkLook =

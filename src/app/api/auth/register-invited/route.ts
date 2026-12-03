@@ -1,3 +1,7 @@
+/**
+ * Server route that creates an account from an invitation; the tokens stay in
+ * cookies and are removed from the reply.
+ */
 import {
   backendPost,
   badRequest,

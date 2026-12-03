@@ -1,3 +1,6 @@
+/**
+ * Members tab: a searchable, filterable table of the organization's members.
+ */
 "use client";
 
 import { useCallback, useState } from "react";

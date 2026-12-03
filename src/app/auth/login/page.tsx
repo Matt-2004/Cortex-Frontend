@@ -1,3 +1,6 @@
+/**
+ * Sign-in page (/auth/login); shows the Login form.
+ */
 import { Metadata } from "next";
 import Login from "../../features/auth/signIn/ui/Login";
 

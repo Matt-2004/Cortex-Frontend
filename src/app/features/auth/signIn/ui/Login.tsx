@@ -1,3 +1,6 @@
+/**
+ * Sign-in screen: the email-and-password form and Google sign-in.
+ */
 "use client";
 
 import { useEffect, useRef } from "react";

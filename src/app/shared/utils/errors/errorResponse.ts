@@ -1,3 +1,7 @@
+/**
+ * Error class for errors from the older auth API: keeps the raw message for
+ * logs and shows the user a safe one.
+ */
 import { safeErrorMessage } from "./safeMessage";
 
 export class ErrorResponse extends Error {

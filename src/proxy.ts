@@ -1,3 +1,7 @@
+/**
+ * Runs before /console and /auth/login: sends signed-out visitors to sign in
+ * and signed-in visitors to the console.
+ */
 import { NextResponse, type NextRequest } from "next/server";
 import { safeReturnTo, withReturnTo } from "@/app/shared/utils/returnTo";
 

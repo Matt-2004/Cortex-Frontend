@@ -1,3 +1,7 @@
+/**
+ * Server route that signs the user out on the backend, which clears the
+ * session cookies.
+ */
 import { backendPost, forwardCredentials, readJson, relay, withBackend } from "@/app/features/auth/server/backendClient";
 
 /**

@@ -1,3 +1,7 @@
+/**
+ * Adds Cortex's extra fields (Google sign-in summary and ID token) to
+ * NextAuth's session types.
+ */
 import "next-auth";
 
 declare module "next-auth" {

@@ -1,3 +1,7 @@
+/**
+ * Root layout for the whole app: site metadata, the main font and toast
+ * notifications.
+ */
 import type { Metadata, Viewport } from "next";
 import { Inter } from "next/font/google";
 import ToastProvider from "./features/toast/provider/ToastProvider";

@@ -1,3 +1,7 @@
+/**
+ * Server route that confirms an email address with the token from the
+ * verification email.
+ */
 import type { NextRequest } from "next/server";
 
 import { backendFetch, badRequest, relay, withBackend } from "@/app/features/auth/server/backendClient";
