@@ -1,6 +1,6 @@
 /**
- * Hook that loads the user's organizations and remembers which one is chosen
- * for documents.
+ * Hook behind the organization picker: loads the user's organizations and
+ * remembers which one is chosen for documents.
  */
 "use client";
 
@@ -34,7 +34,7 @@ const readChoice = () => {
  * else the first one they can manage, else the first one at all. Never a
  * hard-coded id: every option comes from GET /api/organizations.
  */
-export function useDocumentOrganizations() {
+export function useOrganizationPicker() {
   const load = useCallback(
     (signal: AbortSignal) => organizationsApi.list(signal),
     [],

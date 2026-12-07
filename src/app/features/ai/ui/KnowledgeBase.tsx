@@ -31,7 +31,7 @@ import type { KnowledgeSource, SourceType } from "../types/ai.types";
 import { relativeTime } from "../utils/relativeTime";
 import { AddContentPanel } from "./AddContentPanel";
 import type { Organization } from "@/app/features/organizations/types/organization.types";
-import { useDocumentOrganizations } from "@/app/features/documents/hooks/useDocumentOrganizations";
+import { useOrganizationPicker } from "@/app/features/documents/hooks/useOrganizationPicker";
 import { useOrganizationDocuments } from "@/app/features/documents/hooks/useOrganizationDocuments";
 import { DocumentsPanel } from "@/app/features/documents/ui/DocumentsPanel";
 import {
@@ -138,7 +138,7 @@ const Knowledge = () => {
   };
 
   // Uploaded files belong to an organization in the backend.
-  const organizations = useDocumentOrganizations();
+  const organizations = useOrganizationPicker();
   const [uploading, setUploading] = useState(false);
   const selected = organizations.selected;
 
