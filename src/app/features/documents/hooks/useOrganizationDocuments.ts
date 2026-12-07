@@ -12,6 +12,7 @@ import {
   type Organization,
 } from "@/app/features/organizations/types/organization.types";
 import { documentsApi } from "../api/documentsApi";
+import { useDocumentStatusPolling } from "./useDocumentStatusPolling";
 
 /**
  * One organization's documents, and its plan usage for owners and admins
@@ -29,6 +30,8 @@ export function useOrganizationDocuments(organization: Organization) {
     [id],
   );
   const { resource, reload, retry } = useResource(load);
+  // Only the list is polled; plan usage updates on upload or Refresh.
+  useDocumentStatusPolling(resource, reload);
 
   const loadUsage = useCallback(
     (signal: AbortSignal) =>
