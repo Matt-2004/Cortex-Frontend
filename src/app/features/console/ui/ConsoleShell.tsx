@@ -22,6 +22,7 @@ import { clsx } from "clsx";
 import {
   BookOpen,
   Building2,
+  Code2,
   LayoutDashboard,
   LogOut,
   Menu,
@@ -123,6 +124,7 @@ const NAV: { heading: string; items: NavItem[] }[] = [
     items: [
       { href: "/console/knowledge", label: "Knowledge base", icon: BookOpen },
       { href: "/console/chat", label: "Chat", icon: MessageSquare },
+      { href: "/console/integration", label: "Integration", icon: Code2 },
     ],
   },
 ];
