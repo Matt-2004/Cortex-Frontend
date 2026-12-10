@@ -8,8 +8,6 @@ import { useId } from "react";
 import { clsx } from "clsx";
 import {
   Badge,
-  DetailList,
-  DetailRow,
   Notice,
   Panel,
   PanelHeader,
@@ -63,34 +61,34 @@ export const ConnectionPanel = ({
   const checking = state === "checking";
 
   return (
+    // A narrow side card on wide screens, so the status stacks and the
+    // button gets its own full-width row.
     <Panel className="overflow-hidden">
       <section aria-labelledby="connection-status">
-        <PanelHeader
-          id="connection-status"
-          title="Connection"
-          actions={
-            <button
-              type="button"
-              onClick={onVerify}
-              disabled={!verificationAvailable || checking}
-              aria-describedby={verificationAvailable ? undefined : hintId}
-              className={buttonPrimary}
-            >
-              {checking && <Spinner />}
-              {checking ? "Checking…" : "Verify installation"}
-            </button>
-          }
-        />
+        <PanelHeader id="connection-status" title="Connection" />
 
-        <DetailList>
-          <DetailRow label="Status">
-            {/* Announces changes, e.g. Checking → Connected. */}
-            <div role="status" className="flex flex-col items-start gap-1">
-              <Badge tone={tone}>{label}</Badge>
-              <p className={clsx("text-sm", mutedText)}>{message}</p>
-            </div>
-          </DetailRow>
-        </DetailList>
+        {/* Announces changes, e.g. Checking → Connected. */}
+        <div
+          role="status"
+          className="flex flex-col items-start gap-1.5 px-4 py-3 text-sm"
+        >
+          <span className={mutedText}>Status</span>
+          <Badge tone={tone}>{label}</Badge>
+          <p className={mutedText}>{message}</p>
+        </div>
+
+        <div className="px-4 pb-4">
+          <button
+            type="button"
+            onClick={onVerify}
+            disabled={!verificationAvailable || checking}
+            aria-describedby={verificationAvailable ? undefined : hintId}
+            className={clsx(buttonPrimary, "w-full")}
+          >
+            {checking && <Spinner />}
+            {checking ? "Checking…" : "Verify installation"}
+          </button>
+        </div>
 
         {!verificationAvailable && (
           <div className="border-t border-brand-ink/10 px-4 py-3">
