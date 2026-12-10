@@ -27,6 +27,7 @@ import {
   LogOut,
   Menu,
   MessageSquare,
+  SlidersHorizontal,
   X,
   type LucideIcon,
 } from "lucide-react";
@@ -106,25 +107,30 @@ type Session =
 
 type NavItem = { href: string; label: string; icon: LucideIcon };
 
-/** Sidebar sections. Organizations matches its detail pages too. */
+/**
+ * Sidebar sections: Workspace is what you use day to day; Set up is what you
+ * configure once, in the order you'd do it. Organizations matches its
+ * detail pages too.
+ */
 const NAV: { heading: string; items: NavItem[] }[] = [
   {
     heading: "Workspace",
     items: [
       { href: "/console", label: "Overview", icon: LayoutDashboard },
+      { href: "/console/knowledge", label: "Knowledge base", icon: BookOpen },
+      { href: "/console/chat", label: "Chat", icon: MessageSquare },
+    ],
+  },
+  {
+    heading: "Set up",
+    items: [
+      { href: "/console/widget", label: "Widget", icon: SlidersHorizontal },
+      { href: "/console/integration", label: "Integration", icon: Code2 },
       {
         href: "/console/organizations",
         label: "Organizations",
         icon: Building2,
       },
-    ],
-  },
-  {
-    heading: "Assistant",
-    items: [
-      { href: "/console/knowledge", label: "Knowledge base", icon: BookOpen },
-      { href: "/console/chat", label: "Chat", icon: MessageSquare },
-      { href: "/console/integration", label: "Integration", icon: Code2 },
     ],
   },
 ];
@@ -176,12 +182,11 @@ const NavList = ({
   onNavigate?: () => void;
 }) => (
   <nav aria-label="Console" className="flex flex-col gap-5">
-    {NAV.map(({ heading, items }, index) => (
-      <div
-        key={heading}
-        className={clsx(index > 0 && "border-t border-brand-ink/10 pt-5")}
-      >
-        <h2 className="sr-only">{heading}</h2>
+    {NAV.map(({ heading, items }) => (
+      <div key={heading}>
+        <h2 className="mb-1.5 px-3 text-xs font-medium tracking-[0.06em] text-brand-ink-subtle uppercase">
+          {heading}
+        </h2>
         <ul className="flex flex-col gap-0.5">
           {items.map(({ href, label, icon: Icon }) => {
             const active = isActive(pathname, href);
