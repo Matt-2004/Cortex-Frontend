@@ -36,15 +36,21 @@ const TITLE = "Integration";
 const DESCRIPTION =
   "Add the Cortex assistant to your website with one snippet of code.";
 
+/**
+ * From xl: the setup cards on the left, the Connection card in a narrow
+ * column on the right, top-aligned and only as tall as its content.
+ * Narrower screens stack them, Connection last.
+ */
+const columns =
+  "grid gap-4 xl:grid-cols-[minmax(0,7fr)_minmax(0,3fr)] xl:items-start";
+
 const Loading = () => (
-  <div
-    role="status"
-    aria-label="Loading integration"
-    className="flex flex-col gap-4"
-  >
-    <Skeleton className="h-64 w-full rounded-card" />
-    <Skeleton className="h-72 w-full rounded-card" />
-    <Skeleton className="h-36 w-full rounded-card" />
+  <div role="status" aria-label="Loading integration" className={columns}>
+    <div className="flex flex-col gap-4">
+      <Skeleton className="h-64 w-full rounded-card" />
+      <Skeleton className="h-72 w-full rounded-card" />
+    </div>
+    <Skeleton className="h-56 w-full rounded-card" />
   </div>
 );
 
@@ -66,7 +72,8 @@ export const IntegrationPage = () => (
 
 const Body = ({ children }: { children: ReactNode }) => (
   <Container className="py-6">
-    <div className="flex max-w-3xl flex-col gap-4">{children}</div>
+    {/* Wider from xl, where the Connection card gets its own column. */}
+    <div className="flex max-w-3xl flex-col gap-4 xl:max-w-5xl">{children}</div>
   </Container>
 );
 
@@ -135,20 +142,24 @@ const OrganizationIntegration = ({
   );
 
   return (
-    <>
-      <EmbedCodePanel
-        snippet={EXAMPLE_EMBED_SNIPPET}
-        organizationName={organization.name}
-        illustrative
-      />
-      <InstallStepsPanel />
-      <ConnectionPanel
-        state={state}
-        verificationAvailable={VERIFICATION_AVAILABLE}
-      />
-      {process.env.NODE_ENV === "development" && (
-        <ConnectionStatePreview value={state} onChange={setState} />
-      )}
-    </>
+    <div className={columns}>
+      <div className="flex min-w-0 flex-col gap-4">
+        <EmbedCodePanel
+          snippet={EXAMPLE_EMBED_SNIPPET}
+          organizationName={organization.name}
+          illustrative
+        />
+        <InstallStepsPanel />
+      </div>
+      <div className="flex min-w-0 flex-col gap-4">
+        <ConnectionPanel
+          state={state}
+          verificationAvailable={VERIFICATION_AVAILABLE}
+        />
+        {process.env.NODE_ENV === "development" && (
+          <ConnectionStatePreview value={state} onChange={setState} />
+        )}
+      </div>
+    </div>
   );
 };
