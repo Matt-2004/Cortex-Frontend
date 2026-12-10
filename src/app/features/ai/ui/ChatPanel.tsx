@@ -9,10 +9,15 @@ import Link from "next/link";
 import { clsx } from "clsx";
 import { ArrowUp, BookOpen, Loader2, RotateCcw, Square } from "lucide-react";
 import { SignedIn } from "@/app/features/console/ui/ConsoleShell";
-import { Skeleton } from "@/app/features/console/ui/consoleUi";
-import { AiApiError, listSources, streamChat } from "../api/aiApi";
+import { Skeleton, buttonSecondary } from "@/app/features/console/ui/consoleUi";
+import { documentsApi } from "@/app/features/documents/api/documentsApi";
+import { useOrganizationPicker } from "@/app/features/documents/hooks/useOrganizationPicker";
+import type { OrganizationDocument } from "@/app/features/documents/types/document.types";
+import { OrganizationPicker } from "@/app/features/documents/ui/OrganizationPicker";
+import { isAbortError } from "@/app/shared/utils/errors/apiError";
+import { AiApiError, streamChat } from "../api/aiApi";
 import { markChatTried } from "../utils/chatTried";
-import type { ChatTurn, KnowledgeSource } from "../types/ai.types";
+import type { ChatTurn } from "../types/ai.types";
 import { ChatMessage, type UiMessage } from "./ChatMessage";
 
 const newId = () =>
@@ -85,8 +90,6 @@ const Chat = () => {
   const [messages, setMessages] = useState<UiMessage[]>([]);
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
-  const [withRecommendations, setWithRecommendations] = useState(false);
-  const [sources, setSources] = useState<KnowledgeSource[] | null>(null);
   const [announcement, setAnnouncement] = useState("");
 
   const abortRef = useRef<AbortController | null>(null);
@@ -94,12 +97,37 @@ const Chat = () => {
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const stickToBottomRef = useRef(true);
 
-  // Know whether there's anything to answer from (for the empty state).
+  // The assistant answers from one organization's documents (same choice as
+  // the knowledge base page).
+  const organizations = useOrganizationPicker();
+  const organizationId = organizations.selected?.id ?? null;
+  const [documents, setDocuments] = useState<OrganizationDocument[] | null>(
+    null,
+  );
+
+  // Know whether there's anything to answer from (for the empty state). Only
+  // Ready documents have been ingested by the backend's worker.
   useEffect(() => {
-    listSources()
-      .then(setSources)
-      .catch(() => setSources([]));
-  }, []);
+    if (!organizationId) return;
+    const controller = new AbortController();
+    documentsApi
+      .list(organizationId, controller.signal)
+      .then((all) => setDocuments(all.filter((d) => d.status === "Ready")))
+      .catch((error) => {
+        if (!isAbortError(error)) setDocuments([]);
+      });
+    return () => controller.abort();
+  }, [organizationId]);
+
+  // Another organization means another knowledge base: start over.
+  const chooseOrganization = (id: string) => {
+    if (id === organizationId) return;
+    abortRef.current?.abort();
+    setMessages([]);
+    setDocuments(null);
+    organizations.select(id);
+    setAnnouncement("Organization changed. Conversation cleared.");
+  };
 
   // Keep the newest text in view, unless the user scrolled up to read.
   useEffect(() => {
@@ -120,7 +148,7 @@ const Chat = () => {
 
   const send = async (text: string) => {
     const question = text.trim();
-    if (!question || streaming) return;
+    if (!question || streaming || !organizationId) return;
 
     // Conversation so far (only finished turns) gives the assistant context.
     const history: ChatTurn[] = messages
@@ -149,11 +177,7 @@ const Chat = () => {
 
     try {
       await streamChat(
-        {
-          message: question,
-          history,
-          include_recommendations: withRecommendations,
-        },
+        { organizationId, question, history },
         {
           onSources: (s) => updateMessage(botId, () => ({ sources: s })),
           onToken: (t) =>
@@ -192,12 +216,16 @@ const Chat = () => {
     }
   };
 
-  const suggestions = (sources ?? [])
+  const suggestions = (documents ?? [])
     .slice(0, 2)
-    .map((s) => `What does “${s.title ?? s.source_id}” cover?`)
+    .map((d) => `What does “${d.fileName}” cover?`)
     .concat("What is your refund policy?");
 
-  const noDocuments = sources !== null && sources.length === 0;
+  const noDocuments = documents !== null && documents.length === 0;
+  // Nothing to answer for: organizations failed to load or there are none.
+  const noOrganization =
+    organizations.resource.status === "error" ||
+    (organizations.resource.status === "ready" && !organizationId);
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
@@ -212,23 +240,21 @@ const Chat = () => {
             >
               knowledge base
             </Link>
-            {sources
-              ? ` (${sources.length} document${sources.length === 1 ? "" : "s"})`
+            {documents
+              ? ` (${documents.length} document${documents.length === 1 ? "" : "s"})`
               : ""}
             .
           </>
         }
         actions={
           <>
-            <label className="inline-flex h-9 cursor-pointer items-center gap-2 rounded-control border border-brand-ink/15 bg-white px-3 text-sm font-medium text-brand-ink-muted">
-              <input
-                type="checkbox"
-                checked={withRecommendations}
-                onChange={(e) => setWithRecommendations(e.target.checked)}
-                className="h-3.5 w-3.5 accent-primary-700"
+            {organizationId && organizations.organizations.length > 1 && (
+              <OrganizationPicker
+                organizations={organizations.organizations}
+                selectedId={organizationId}
+                onSelect={chooseOrganization}
               />
-              Recommendations
-            </label>
+            )}
             <button
               type="button"
               onClick={() => {
@@ -255,12 +281,41 @@ const Chat = () => {
             stickToBottomRef.current =
               el.scrollHeight - el.scrollTop - el.clientHeight < 80;
           }}
-          className="min-h-0 flex-1 overflow-y-auto py-6"
+          // `relative`: the messages' sr-only labels are absolutely
+          // positioned; without a positioned scroller they escape its
+          // clipping and stretch the whole page, which then scrolls too.
+          className="relative min-h-0 flex-1 overflow-y-auto py-6"
         >
           {messages.length === 0 ? (
             <div className="flex h-full flex-col items-center justify-center gap-4 text-center">
-              <AnswerSpecimen source={sources?.[0]?.title ?? null} />
-              {sources === null ? (
+              <AnswerSpecimen source={documents?.[0]?.fileName ?? null} />
+              {organizations.resource.status === "error" ? (
+                <>
+                  <p className="max-w-sm text-sm text-brand-ink-muted">
+                    {organizations.resource.error.message}
+                  </p>
+                  <button
+                    type="button"
+                    onClick={organizations.retry}
+                    className={buttonSecondary}
+                  >
+                    Try again
+                  </button>
+                </>
+              ) : noOrganization ? (
+                <>
+                  <p className="max-w-sm text-sm text-brand-ink-muted">
+                    The assistant answers from an organization&rsquo;s
+                    documents. Create one to start chatting.
+                  </p>
+                  <Link
+                    href="/console/organizations"
+                    className="inline-flex items-center gap-2 rounded-control bg-brand-teal px-4 py-2 text-sm font-semibold text-brand-ink hover:bg-primary-400"
+                  >
+                    Go to organizations
+                  </Link>
+                </>
+              ) : documents === null ? (
                 <p className="flex items-center gap-2 text-sm text-brand-ink-muted">
                   <Loader2
                     aria-hidden="true"
@@ -343,11 +398,14 @@ const Chat = () => {
               ref={inputRef}
               value={input}
               rows={1}
-              maxLength={2000}
+              // The AI service's limit for one question.
+              maxLength={1000}
               placeholder={
-                noDocuments
-                  ? "Add documents first to start chatting"
-                  : "Ask a question…"
+                noOrganization
+                  ? "Choose an organization first"
+                  : noDocuments
+                    ? "Add documents first to start chatting"
+                    : "Ask a question…"
               }
               onChange={(e) => {
                 setInput(e.target.value);
@@ -380,7 +438,7 @@ const Chat = () => {
               <button
                 type="submit"
                 aria-label="Send"
-                disabled={!input.trim()}
+                disabled={!input.trim() || !organizationId}
                 className="flex h-10 w-10 shrink-0 items-center justify-center rounded-control bg-brand-teal text-brand-ink transition-colors hover:bg-primary-400 disabled:cursor-not-allowed disabled:opacity-40"
               >
                 <ArrowUp aria-hidden="true" className="h-4 w-4" />

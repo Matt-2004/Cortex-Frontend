@@ -22,19 +22,35 @@ const AI_KEY = process.env.CORTEX_AI_API_KEY ?? "";
  */
 const TENANT_ID = process.env.CORTEX_AI_TENANT_ID ?? "demo";
 
-/** Calls `/v1/tenants/{tenant}{path}` on the AI service. */
-export async function aiFetch(
+/**
+ * Calls `{path}` at the AI service's root (cortex-ai-infra, e.g.
+ * `/policy/stream`). The organization travels in the request itself.
+ *
+ * The key is sent, but the service does not check it yet: callers must
+ * verify the user's access before calling (see /api/ai/chat).
+ */
+export async function aiServiceFetch(
   path: string,
   init: RequestInit = {},
 ): Promise<Response> {
   const headers = new Headers(init.headers);
   if (AI_KEY) headers.set("X-API-Key", AI_KEY);
 
-  return fetch(`${AI_URL}/v1/tenants/${encodeURIComponent(TENANT_ID)}${path}`, {
-    ...init,
-    headers,
-    cache: "no-store",
-  });
+  return fetch(`${AI_URL}${path}`, { ...init, headers, cache: "no-store" });
+}
+
+/**
+ * Calls `/v1/tenants/{tenant}{path}` on the old AI service. Only the Web page
+ * and Paste text routes still use it; cortex-ai-infra has no such endpoints.
+ */
+export async function aiFetch(
+  path: string,
+  init: RequestInit = {},
+): Promise<Response> {
+  return aiServiceFetch(
+    `/v1/tenants/${encodeURIComponent(TENANT_ID)}${path}`,
+    init,
+  );
 }
 
 /** Standard response when the AI service can't be reached at all. */
