@@ -12,6 +12,7 @@ import type {
   KnowledgeSource,
   SourceListResponse,
 } from "../types/ai.types";
+import { refreshSession } from "@/app/shared/utils/API/apiClient";
 
 export class AiApiError extends Error {
   constructor(
@@ -24,7 +25,7 @@ export class AiApiError extends Error {
 }
 
 const FALLBACK_MESSAGES: Record<number, string> = {
-  401: "The AI service rejected our API key. Check CORTEX_AI_API_KEY.",
+  401: "Your session has ended. Please sign in again.",
   413: "That file is too large (max 20 MB).",
   503: "The AI service is unavailable right now. Please try again shortly.",
 };
@@ -107,9 +108,25 @@ export interface ChatStreamHandlers {
   onDone: (info: { grounded: boolean }) => void;
 }
 
+const postChat = (
+  body: ChatRequestBody,
+  signal?: AbortSignal,
+): Promise<Response> =>
+  fetch("/api/ai/chat", {
+    method: "POST",
+    credentials: "include",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify(body),
+    signal,
+  });
+
+const CUT_OFF = "The answer was cut off. Please try again.";
+
 /**
  * Sends a question and calls the handlers as events arrive.
  * Resolves when the stream ends; rejects with AiApiError on failure.
+ * The route checks the session's membership, so a 401 refreshes the
+ * session once and retries, like apiRequest's `auth: true`.
  */
 export async function streamChat(
   body: ChatRequestBody,
@@ -118,12 +135,15 @@ export async function streamChat(
 ): Promise<void> {
   let response: Response;
   try {
-    response = await fetch("/api/ai/chat", {
-      method: "POST",
-      headers: { "Content-Type": "application/json" },
-      body: JSON.stringify(body),
-      signal,
-    });
+    response = await postChat(body, signal);
+    if (response.status === 401) {
+      // A failed refresh leaves the 401 below to report the ended session.
+      const refreshed = await refreshSession().then(
+        () => true,
+        () => false,
+      );
+      if (refreshed) response = await postChat(body, signal);
+    }
   } catch (error) {
     if ((error as Error).name === "AbortError") throw error;
     throw new AiApiError(
@@ -136,6 +156,7 @@ export async function streamChat(
   const reader = response.body.getReader();
   const decoder = new TextDecoder();
   let buffer = "";
+  let finished = false;
 
   const dispatch = (block: string) => {
     let event = "message";
@@ -146,39 +167,69 @@ export async function streamChat(
         dataLines.push(line.slice(5).trimStart());
     }
     if (!dataLines.length) return;
-    const data = JSON.parse(dataLines.join("\n"));
+    let data;
+    try {
+      data = JSON.parse(dataLines.join("\n"));
+    } catch {
+      throw new AiApiError("The assistant sent an unreadable answer.", 502);
+    }
     switch (event) {
       case "sources":
-        handlers.onSources(data);
+        handlers.onSources(Array.isArray(data) ? data : []);
         break;
       case "token":
-        handlers.onToken(data.text ?? "");
+        handlers.onToken(typeof data?.text === "string" ? data.text : "");
         break;
       case "recommendations":
-        handlers.onRecommendations(data);
+        handlers.onRecommendations(Array.isArray(data) ? data : []);
         break;
       case "done":
-        handlers.onDone(data);
+        finished = true;
+        // cortex-ai-infra sends `{}`: grounded stays unknown, not false.
+        handlers.onDone({ grounded: data?.grounded });
         break;
       case "error":
         throw new AiApiError(
-          data.detail ?? "The assistant couldn't finish its answer.",
+          typeof data?.detail === "string"
+            ? data.detail
+            : "The assistant couldn't finish its answer.",
           502,
         );
     }
   };
 
-  for (;;) {
-    const { value, done } = await reader.read();
-    if (done) break;
-    buffer += decoder.decode(value, { stream: true });
-    // Events are separated by a blank line.
+  // Splits the buffer into complete events (separated by a blank line).
+  const drain = () => {
     let boundary: number;
     while ((boundary = buffer.indexOf("\n\n")) !== -1) {
       const block = buffer.slice(0, boundary);
       buffer = buffer.slice(boundary + 2);
       if (block.trim()) dispatch(block);
     }
+  };
+
+  try {
+    for (;;) {
+      let chunk: ReadableStreamReadResult<Uint8Array>;
+      try {
+        chunk = await reader.read();
+      } catch (error) {
+        if ((error as Error).name === "AbortError") throw error;
+        throw new AiApiError(CUT_OFF, 0);
+      }
+      // SSE allows \r\n line endings; normalise so one parser handles both.
+      buffer += decoder
+        .decode(chunk.value, { stream: !chunk.done })
+        .replace(/\r\n?/g, "\n");
+      if (chunk.done) break;
+      drain();
+    }
+    drain();
+    if (buffer.trim()) dispatch(buffer);
+    // The stream closed without `done`: the connection dropped mid-answer.
+    if (!finished) throw new AiApiError(CUT_OFF, 502);
+  } catch (error) {
+    void reader.cancel().catch(() => undefined);
+    throw error;
   }
-  if (buffer.trim()) dispatch(buffer);
 }

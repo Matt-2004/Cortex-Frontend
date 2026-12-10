@@ -63,11 +63,12 @@ export interface ChatTurn {
   content: string;
 }
 
+/** Body of POST /api/ai/chat, forwarded to cortex-ai-infra's /policy/stream. */
 export interface ChatRequestBody {
-  message: string;
+  /** The organization (uuid) whose documents answer the question. */
+  organizationId: string;
+  question: string;
   history: ChatTurn[];
-  include_recommendations?: boolean;
-  business_name?: string;
 }
 
 /** Error body from the AI service (FastAPI) or our proxy. */
