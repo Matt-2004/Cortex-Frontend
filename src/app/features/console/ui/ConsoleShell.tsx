@@ -397,7 +397,7 @@ export const ConsoleShell = ({ children }: { children: ReactNode }) => {
         </a>
 
         {/* Desktop sidebar */}
-        <aside className="hidden w-64 shrink-0 border-r border-brand-ink/10 bg-white lg:block">
+        <aside className="hidden w-64 shrink-0 overflow-y-auto border-r border-brand-ink/10 bg-white lg:block">
           {sidebar()}
         </aside>
 
@@ -433,7 +433,7 @@ export const ConsoleShell = ({ children }: { children: ReactNode }) => {
             <aside
               id="console-drawer"
               aria-label="Console menu"
-              className="absolute inset-y-0 left-0 w-[min(18rem,85vw)] bg-white shadow-[16px_0_32px_-16px_rgba(18,23,42,0.35)]"
+              className="absolute inset-y-0 left-0 w-[min(18rem,85vw)] overflow-y-auto bg-white shadow-[16px_0_32px_-16px_rgba(18,23,42,0.35)]"
             >
               <button
                 type="button"
@@ -451,7 +451,7 @@ export const ConsoleShell = ({ children }: { children: ReactNode }) => {
 
         <main
           id="console-main"
-          className="flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-brand-wash"
+          className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-brand-wash"
         >
           {session.status !== "error" && (
             <ConsoleUserContext.Provider value={user}>

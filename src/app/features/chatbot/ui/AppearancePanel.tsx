@@ -138,7 +138,7 @@ export const AppearancePanel = ({
                   <label
                     key={value}
                     className={clsx(
-                      "flex cursor-pointer flex-col gap-2 rounded-box border p-2.5 text-sm transition-colors duration-150",
+                      "relative flex cursor-pointer flex-col gap-2 rounded-box border p-2.5 text-sm transition-colors duration-150",
                       selected
                         ? "border-brand-teal bg-brand-teal/10 font-medium text-brand-ink"
                         : "border-brand-ink/15 text-brand-ink-muted hover:border-brand-ink/30",
