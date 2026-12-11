@@ -344,11 +344,11 @@ const Chat = () => {
                   </p>
                   <ul className="flex max-w-xl flex-wrap justify-center gap-2">
                     {suggestions.map((s) => (
-                      <li key={s}>
+                      <li key={s} className="max-w-full">
                         <button
                           type="button"
                           onClick={() => void send(s)}
-                          className="rounded-full border border-brand-ink/15 px-3 py-1.5 text-xs text-brand-ink-muted transition-colors hover:border-primary-700/50 hover:text-brand-ink"
+                          className="wrap-anywhere rounded-full border border-brand-ink/15 px-3 py-1.5 text-xs text-brand-ink-muted transition-colors hover:border-primary-700/50 hover:text-brand-ink"
                         >
                           {s}
                         </button>
