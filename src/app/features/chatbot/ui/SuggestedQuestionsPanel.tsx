@@ -57,9 +57,9 @@ export const SuggestedQuestionsPanel = ({
       <section aria-labelledby="chatbot-questions">
         <PanelHeader
           id="chatbot-questions"
-          title="Suggested questions"
+          title="Preview questions"
           count={questions.length}
-          description={`Quick buttons shown when a chat opens. Up to ${CHATBOT_LIMITS.questionsMax}.`}
+          description={`Try up to ${CHATBOT_LIMITS.questionsMax} quick questions in the preview.`}
         />
         <div className="flex flex-col gap-2.5 p-4">
           {questions.length > 0 && (

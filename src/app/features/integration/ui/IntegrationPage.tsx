@@ -1,14 +1,6 @@
-/**
- * The Integration page (/console/integration): the embed code, how to install
- * it on a custom HTML website, and the connection status.
- *
- * A frontend shell for now. The snippet and the status come from
- * ../placeholder/integrationPlaceholder.ts until the backend can generate
- * codes and check installations; see that file before wiring real data.
- */
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useCallback, type ReactNode } from "react";
 import Link from "next/link";
 import { Container } from "@/app/features/landing/ui/primitives";
 import { PageHeader, SignedIn } from "@/app/features/console/ui/ConsoleShell";
@@ -21,14 +13,9 @@ import {
 import { useOrganizationPicker } from "@/app/features/documents/hooks/useOrganizationPicker";
 import { OrganizationPicker } from "@/app/features/documents/ui/OrganizationPicker";
 import type { Organization } from "@/app/features/organizations/types/organization.types";
-import {
-  EXAMPLE_EMBED_SNIPPET,
-  PLACEHOLDER_CONNECTION_STATE,
-  VERIFICATION_AVAILABLE,
-} from "../placeholder/integrationPlaceholder";
-import type { ConnectionState } from "../types/integration.types";
-import { ConnectionPanel } from "./ConnectionPanel";
-import { ConnectionStatePreview } from "./ConnectionStatePreview";
+import { useResource } from "@/app/features/console/hooks/useResource";
+import { canManage } from "@/app/features/organizations/types/organization.types";
+import { apiRequest } from "@/app/shared/utils/API/apiClient";
 import { EmbedCodePanel } from "./EmbedCodePanel";
 import { InstallStepsPanel } from "./InstallStepsPanel";
 
@@ -107,6 +94,8 @@ const Integration = () => {
             message={resource.error.message}
             onRetry={retry}
           />
+        ) : selected && !canManage(selected.role) ? (
+          <Panel className="p-4">Only owners and admins can get the installation code.</Panel>
         ) : selected ? (
           // A fresh mount per organization, so no state carries across.
           <OrganizationIntegration key={selected.id} organization={selected} />
@@ -136,30 +125,32 @@ const OrganizationIntegration = ({
 }: {
   organization: Organization;
 }) => {
-  // Frontend-only until the backend reports a real status.
-  const [state, setState] = useState<ConnectionState>(
-    PLACEHOLDER_CONNECTION_STATE,
-  );
+  const load = useCallback((signal: AbortSignal) =>
+    apiRequest<{ snippet: string }>(
+      "/api/organizations/" + encodeURIComponent(organization.id) + "/widget/embed",
+      { auth: true, signal },
+    ), [organization.id]);
+  const { resource, retry } = useResource(load);
 
+  if (resource.status === "loading") return <Loading />;
+  if (resource.status === "error") {
+    if (resource.error.status === 404) {
+      return (
+        <Panel className="space-y-3 p-4">
+          <p>Save a widget for {organization.name} to generate its installation code.</p>
+          <Link href="/console/widget" className={buttonSecondary}>Set up widget</Link>
+        </Panel>
+      );
+    }
+    return <ErrorState title="Embed code could not be loaded" message={resource.error.message} onRetry={retry} />;
+  }
   return (
-    <div className={columns}>
-      <div className="flex min-w-0 flex-col gap-4">
-        <EmbedCodePanel
-          snippet={EXAMPLE_EMBED_SNIPPET}
-          organizationName={organization.name}
-          illustrative
-        />
-        <InstallStepsPanel />
-      </div>
-      <div className="flex min-w-0 flex-col gap-4">
-        <ConnectionPanel
-          state={state}
-          verificationAvailable={VERIFICATION_AVAILABLE}
-        />
-        {process.env.NODE_ENV === "development" && (
-          <ConnectionStatePreview value={state} onChange={setState} />
-        )}
-      </div>
+    <div className="grid gap-4">
+      <EmbedCodePanel snippet={resource.data.snippet} organizationName={organization.name} illustrative={false} />
+      <Panel className="p-4">
+        Add your website&apos;s exact origin to the <Link className="underline" href="/console/widget">widget settings</Link> and enable the widget.
+      </Panel>
+      <InstallStepsPanel />
     </div>
   );
 };

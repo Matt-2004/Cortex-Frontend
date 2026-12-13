@@ -33,9 +33,9 @@ const STEPS = [
     detail: "The assistant appears once the published page loads.",
   },
   {
-    title: "Come back to Cortex",
+    title: "Test the installed assistant",
     detail:
-      "Check the connection below once installation checks are available.",
+      "Open the website, launch the assistant, and ask a question covered by an uploaded document.",
   },
 ];
 

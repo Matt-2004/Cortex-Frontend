@@ -4,15 +4,16 @@
 import type { ChatbotErrors, ChatbotSettings } from "../types/chatbot.types";
 import { normalizeHex } from "./color";
 
-/** Trimmed text and a normalized colour: what would be published. */
+export const parseOrigins = (origins: string): string[] =>
+  origins.split("\n").map((origin) => origin.trim()).filter(Boolean);
+
+/** Trimmed text and a normalized colour for the widget API. */
 export const tidySettings = (settings: ChatbotSettings): ChatbotSettings => ({
   ...settings,
   name: settings.name.trim(),
   welcomeMessage: settings.welcomeMessage.trim(),
   primaryColor: normalizeHex(settings.primaryColor) ?? settings.primaryColor,
-  suggestedQuestions: settings.suggestedQuestions.map((question) =>
-    question.trim(),
-  ),
+  allowedOrigins: parseOrigins(settings.allowedOrigins).join("\n"),
 });
 
 /** True when publishing `a` and `b` would store the same thing. */
@@ -24,10 +25,8 @@ export const sameSettings = (a: ChatbotSettings, b: ChatbotSettings) => {
     x.welcomeMessage === y.welcomeMessage &&
     x.primaryColor === y.primaryColor &&
     x.position === y.position &&
-    x.suggestedQuestions.length === y.suggestedQuestions.length &&
-    x.suggestedQuestions.every(
-      (question, i) => question === y.suggestedQuestions[i],
-    )
+    x.allowedOrigins === y.allowedOrigins &&
+    x.isEnabled === y.isEnabled
   );
 };
 
@@ -40,6 +39,11 @@ export function validateSettings(settings: ChatbotSettings): ChatbotErrors {
   }
   if (!normalizeHex(settings.primaryColor)) {
     errors.primaryColor = "Enter a hex color, like #00ab8f.";
+  }
+
+  const origins = parseOrigins(settings.allowedOrigins);
+  if (origins.length === 0 || origins.length > 20) {
+    errors.allowedOrigins = "Enter between 1 and 20 website origins.";
   }
 
   const seen = new Set<string>();
@@ -56,5 +60,5 @@ export function validateSettings(settings: ChatbotSettings): ChatbotErrors {
   return errors;
 }
 
-export const hasErrors = (errors: ChatbotErrors) =>
-  Object.keys(errors).length > 0;
+export const hasWidgetErrors = (errors: ChatbotErrors) =>
+  Boolean(errors.name || errors.welcomeMessage || errors.primaryColor || errors.allowedOrigins);

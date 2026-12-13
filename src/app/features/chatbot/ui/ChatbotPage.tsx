@@ -1,26 +1,26 @@
 /**
  * The Widget page (/console/widget): how the organization's assistant
  * looks and greets visitors, with a live preview beside the settings.
- *
- * Owners and admins edit; members see the settings read-only. Publishing is
- * off until the backend can store chatbot settings: see
- * ../placeholder/chatbotPlaceholder.ts before wiring real data.
+ * Owners and admins manage the configuration for their organization.
  */
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import Link from "next/link";
 import { Container } from "@/app/features/landing/ui/primitives";
+import { useResource } from "@/app/features/console/hooks/useResource";
 import { PageHeader, SignedIn } from "@/app/features/console/ui/ConsoleShell";
 import {
   Badge,
   ErrorState,
+  Field,
   Notice,
   Panel,
   Skeleton,
   Spinner,
   buttonPrimary,
   buttonSecondary,
+  inputLook,
 } from "@/app/features/console/ui/consoleUi";
 import { useOrganizationPicker } from "@/app/features/documents/hooks/useOrganizationPicker";
 import { OrganizationPicker } from "@/app/features/documents/ui/OrganizationPicker";
@@ -30,14 +30,12 @@ import {
 } from "@/app/features/organizations/types/organization.types";
 import { useToast } from "@/app/features/toast/hooks/useToast";
 import { useApiErrorHandler } from "@/app/shared/hooks/useApiErrorHandler";
+import { widgetApi, widgetSettings, type Widget } from "../api/widgetApi";
 import { useChatbotDraft } from "../hooks/useChatbotDraft";
-import {
-  defaultChatbotSettings,
-  publishChatbotSettings,
-} from "../placeholder/chatbotPlaceholder";
+import { defaultChatbotSettings } from "../placeholder/chatbotPlaceholder";
 import { COLOR_PRESETS, type ChatbotSettings } from "../types/chatbot.types";
 import {
-  hasErrors,
+  hasWidgetErrors,
   tidySettings,
   validateSettings,
 } from "../utils/chatbotSettings";
@@ -51,8 +49,6 @@ import { SuggestedQuestionsPanel } from "./SuggestedQuestionsPanel";
 const TITLE = "Widget";
 const DESCRIPTION =
   "Change how the chat widget on your website looks and greets visitors. The preview updates as you type.";
-
-const PUBLISH_NOTE_ID = "chatbot-publish-note";
 
 /**
  * From xl: settings on the left, the preview on the right, kept in view
@@ -99,7 +95,7 @@ const Chatbot = () => {
   if (resource.status === "ready" && selected) {
     return (
       // A fresh mount per organization, so no edits carry across.
-      <OrganizationChatbot
+      <OrganizationWidget
         key={selected.id}
         organization={selected}
         organizations={organizations}
@@ -165,28 +161,75 @@ const toLook = (
   };
 };
 
+type OrganizationSelection = {
+  organization: Organization;
+  organizations: Organization[];
+  onSelect: (organizationId: string) => void;
+};
+
+const OrganizationWidget = (selection: OrganizationSelection) => {
+  const { organization, organizations, onSelect } = selection;
+  const editable = canManage(organization.role);
+  const loadWidget = useCallback(
+    (signal: AbortSignal) =>
+      editable ? widgetApi.get(organization.id, signal) : Promise.resolve(null),
+    [organization.id, editable],
+  );
+  const { resource, retry } = useResource(loadWidget);
+
+  if (editable && resource.status === "ready") {
+    return <OrganizationChatbot {...selection} initialWidget={resource.data} />;
+  }
+
+  return (
+    <>
+      <PageHeader
+        title={TITLE}
+        description={DESCRIPTION}
+        actions={
+          organizations.length > 1 && (
+            <OrganizationPicker
+              organizations={organizations}
+              selectedId={organization.id}
+              onSelect={onSelect}
+            />
+          )
+        }
+      />
+      <Body>
+        {!editable ? (
+          <Notice>Only owners and admins can manage the widget for {organization.name}.</Notice>
+        ) : resource.status === "error" ? (
+          <ErrorState
+            title="Widget settings could not be loaded"
+            message={resource.error.message}
+            onRetry={retry}
+          />
+        ) : (
+          <Loading />
+        )}
+      </Body>
+    </>
+  );
+};
+
 const OrganizationChatbot = ({
   organization,
   organizations,
   onSelect,
-}: {
-  organization: Organization;
-  organizations: Organization[];
-  onSelect: (organizationId: string) => void;
-}) => {
+  initialWidget,
+}: OrganizationSelection & { initialWidget: Widget | null }) => {
   const { addToastMessage } = useToast();
   const handleApiError = useApiErrorHandler();
-  const editable = canManage(organization.role);
+  const defaults = defaultChatbotSettings(organization.name);
   const { saved, draft, dirty, update, discard, markPublished } =
-    useChatbotDraft(defaultChatbotSettings(organization.name));
+    useChatbotDraft(initialWidget ? widgetSettings(initialWidget, defaults.suggestedQuestions) : defaults);
   const [publishing, setPublishing] = useState(false);
-  const [published, setPublished] = useState(false);
+  const [exists, setExists] = useState(initialWidget !== null);
 
   const errors = validateSettings(draft);
-  const invalid = hasErrors(errors);
+  const invalid = hasWidgetErrors(errors);
   const look = toLook(draft, saved, organization.name);
-  // Read once here: null until the backend has an endpoint.
-  const publish = publishChatbotSettings;
 
   const switchOrganization = (organizationId: string) => {
     if (
@@ -199,14 +242,13 @@ const OrganizationChatbot = ({
   };
 
   const onPublish = async () => {
-    if (!publish || !editable || invalid) return;
+    if (invalid || !dirty || publishing) return;
     setPublishing(true);
     try {
-      const stored = await publish(organization.id, tidySettings(draft));
-      // Only now, with the server's answer, does the page show it as live.
-      markPublished(stored);
-      setPublished(true);
-      addToastMessage("success", "Your chatbot changes are published.");
+      const stored = await widgetApi.save(organization.id, tidySettings(draft), exists);
+      markPublished(widgetSettings(stored, draft.suggestedQuestions));
+      setExists(true);
+      addToastMessage("success", "Widget settings saved.");
     } catch (error) {
       handleApiError(error);
     } finally {
@@ -235,65 +277,35 @@ const OrganizationChatbot = ({
             )}
             {dirty ? (
               <Badge tone="warning">Unsaved changes</Badge>
-            ) : published ? (
-              <Badge tone="success">Published</Badge>
+            ) : exists ? (
+              <Badge tone="success">Saved</Badge>
             ) : (
-              <Badge>Not published</Badge>
+              <Badge>New widget</Badge>
             )}
-            {editable && (
-              <>
-                <button
-                  type="button"
-                  onClick={discard}
-                  disabled={!dirty || publishing}
-                  className={buttonSecondary}
-                >
-                  Discard
-                </button>
-                <button
-                  type="button"
-                  onClick={onPublish}
-                  disabled={!publish || !dirty || invalid || publishing}
-                  aria-describedby={publish ? undefined : PUBLISH_NOTE_ID}
-                  title={publish ? undefined : "Publishing isn't available yet"}
-                  className={buttonPrimary}
-                >
-                  {publishing && <Spinner />}
-                  {publishing ? "Publishing…" : "Save & publish"}
-                </button>
-              </>
-            )}
+            <button
+              type="button"
+              onClick={discard}
+              disabled={!dirty || publishing}
+              className={buttonSecondary}
+            >
+              Discard
+            </button>
+            <button
+              type="button"
+              onClick={onPublish}
+              disabled={!dirty || invalid || publishing}
+              className={buttonPrimary}
+            >
+              {publishing && <Spinner />}
+              {publishing ? "Saving…" : "Save widget"}
+            </button>
           </div>
         }
       />
 
       <Body>
-        <div className="mb-4 flex flex-col gap-3">
-          {!editable ? (
-            <Notice>
-              You are a member of {organization.name}. Only owners and admins
-              can change the chatbot.
-            </Notice>
-          ) : (
-            !publish && (
-              <div id={PUBLISH_NOTE_ID}>
-                <Notice tone="warning">
-                  Publishing isn&apos;t available yet: Cortex can&apos;t store
-                  chatbot settings until the backend supports them. Your changes
-                  update the preview only, and are lost when you leave this
-                  page.
-                </Notice>
-              </div>
-            )
-          )}
-        </div>
-
         <div className={columns}>
-          {/* Members read the settings; the disabled fieldset locks them all. */}
-          <fieldset
-            disabled={!editable}
-            className="flex min-w-0 flex-col gap-4"
-          >
+          <fieldset disabled={publishing} className="flex min-w-0 flex-col gap-4">
             <legend className="sr-only">Chatbot settings</legend>
             <IdentityPanel settings={draft} errors={errors} onChange={update} />
             <AppearancePanel
@@ -302,6 +314,33 @@ const OrganizationChatbot = ({
               previewColor={look.color}
               onChange={update}
             />
+            <Panel className="flex flex-col gap-4 p-4">
+              <Field
+                label="Allowed website origins"
+                htmlFor="chatbot-origins"
+                hint="One origin per line, such as https://example.com or http://localhost:3001."
+                error={errors.allowedOrigins}
+              >
+                <textarea
+                  id="chatbot-origins"
+                  value={draft.allowedOrigins}
+                  onChange={(event) => update("allowedOrigins", event.target.value)}
+                  rows={3}
+                  spellCheck={false}
+                  aria-invalid={Boolean(errors.allowedOrigins)}
+                  aria-describedby={errors.allowedOrigins ? "chatbot-origins-error" : "chatbot-origins-hint"}
+                  className={`${inputLook} h-auto resize-y py-2`}
+                />
+              </Field>
+              <label className="flex items-center gap-2 text-sm text-brand-ink">
+                <input
+                  type="checkbox"
+                  checked={draft.isEnabled}
+                  onChange={(event) => update("isEnabled", event.target.checked)}
+                />
+                Enable widget configuration for these websites
+              </label>
+            </Panel>
             <SuggestedQuestionsPanel
               questions={draft.suggestedQuestions}
               errors={errors.suggestedQuestions}
