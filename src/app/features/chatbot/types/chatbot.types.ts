@@ -2,9 +2,6 @@
  * Types for the Widget page (/console/widget): how an organization's
  * assistant looks and greets visitors on its website.
  *
- * The backend has no chatbot settings yet (no endpoint, no fields on
- * OrganizationDto). When it does, map its response onto `ChatbotSettings`
- * in one API module instead of changing the components.
  */
 
 /** The corner of the website the widget sits in. */
@@ -27,13 +24,15 @@ export interface ChatbotSettings {
    */
   primaryColor: string;
   position: WidgetPosition;
-  /** Quick buttons shown when a chat opens. */
+  allowedOrigins: string;
+  isEnabled: boolean;
+  /** Quick buttons used in the preview. */
   suggestedQuestions: string[];
 }
 
 export const CHATBOT_LIMITS = {
-  nameMax: 40,
-  welcomeMessageMax: 200,
+  nameMax: 100,
+  welcomeMessageMax: 1000,
   questionMax: 80,
   questionsMax: 4,
 } as const;
@@ -57,5 +56,6 @@ export interface ChatbotErrors {
   name?: string;
   welcomeMessage?: string;
   primaryColor?: string;
+  allowedOrigins?: string;
   suggestedQuestions?: Record<number, string>;
 }
