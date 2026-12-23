@@ -45,7 +45,6 @@ export const ChatbotPreview = ({ look }: { look: WidgetLook }) => {
     <ChatWidget
       key={run}
       look={look}
-      layout={device === "desktop" ? "corner" : "sheet"}
       open={open}
       onOpenChange={setOpen}
     />
@@ -115,7 +114,7 @@ const DesktopFrame = ({
   organizationName: string;
   children: ReactNode;
 }) => (
-  <div className="flex h-[560px] xl:h-[clamp(360px,calc(100dvh-11.5rem),560px)] flex-col overflow-hidden rounded-box border border-brand-ink/10 bg-white shadow-float">
+  <div className="flex h-[704px] xl:h-[clamp(510px,calc(100dvh-11.5rem),704px)] flex-col overflow-hidden rounded-box border border-brand-ink/10 bg-white shadow-float">
     <div
       aria-hidden="true"
       className="flex h-9 shrink-0 items-center gap-3 border-b border-brand-ink/10 bg-brand-wash px-3"
@@ -177,7 +176,7 @@ const PhoneFrame = ({
   organizationName: string;
   children: ReactNode;
 }) => (
-  <div className="mx-auto flex h-[560px] xl:h-[clamp(360px,calc(100dvh-11.5rem),560px)] w-full max-w-[290px] flex-col overflow-hidden rounded-card border-[6px] border-brand-ink/15 bg-white shadow-float">
+  <div className="mx-auto flex h-[560px] xl:h-[clamp(360px,calc(100dvh-11.5rem),560px)] w-full max-w-[390px] flex-col overflow-hidden rounded-card border-[6px] border-brand-ink/15 bg-white shadow-float">
     <div
       aria-hidden="true"
       className="flex h-7 shrink-0 items-center justify-between px-4 font-receipt text-[10px] text-brand-ink-muted"
