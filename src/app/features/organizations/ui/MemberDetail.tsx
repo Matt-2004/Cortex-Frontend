@@ -12,6 +12,7 @@ import { useToast } from "@/app/features/toast/hooks/useToast";
 import { useApiErrorHandler } from "@/app/shared/hooks/useApiErrorHandler";
 import { ApiError } from "@/app/shared/utils/errors/apiError";
 import { organizationsApi } from "../api/organizationsApi";
+import { useOpenedOrganization } from "@/app/features/console/ui/OrganizationChoice";
 import { useResource } from "@/app/features/console/hooks/useResource";
 import {
   ORGANIZATION_ROLES,
@@ -96,6 +97,7 @@ const Member = ({
     [organizationId, memberUserId],
   );
   const { resource, reload, retry } = useResource(load);
+  useOpenedOrganization(resource.status === "ready" ? resource.data.organization.id : undefined);
 
   if (resource.status === "loading") return <MemberDetailSkeleton />;
 
