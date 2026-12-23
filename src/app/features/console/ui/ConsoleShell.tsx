@@ -27,6 +27,7 @@ import {
   LogOut,
   Menu,
   MessageSquare,
+  Package,
   SlidersHorizontal,
   X,
   type LucideIcon,
@@ -118,6 +119,7 @@ const NAV: { heading: string; items: NavItem[] }[] = [
     items: [
       { href: "/console", label: "Overview", icon: LayoutDashboard },
       { href: "/console/knowledge", label: "Knowledge base", icon: BookOpen },
+      { href: "/console/catalog", label: "Product catalog", icon: Package },
       { href: "/console/chat", label: "Chat", icon: MessageSquare },
     ],
   },
