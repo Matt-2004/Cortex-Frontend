@@ -273,7 +273,7 @@ export function connectionErrors(draft: Draft, secret: string, reuse: boolean, p
 
 export function mappingErrors(draft: Draft) {
   const errors: Errors = {};
-  const { variant, attributes, defaultCurrency, detailPath, ...fields } = draft.mapping;
+  const { variant, attributes, defaultCurrency, detailPath, productUrl, ...fields } = draft.mapping;
   const variants = fields.variantsPath?.trim();
   const validatePaths = (
     paths: Record<string, string | null | undefined>,
@@ -302,7 +302,9 @@ export function mappingErrors(draft: Draft) {
     if (!variant.externalId.trim()) errors["variant.externalId"] = "Map a stable variant ID.";
   }
   if (!fields.name.trim()) errors.name = "Map the product name.";
-  if (!fields.productUrl.trim()) errors.productUrl = "Map an absolute product URL.";
+  const link = productUrl.trim();
+  if (!(link.length <= 256 && validPath.test(link)) && !endpoint(link, true))
+    errors.productUrl = "Enter a URL field name or a storefront path such as /products/{id}.";
   if (!fields.externalId.trim()) errors.externalId = "Map a stable product ID.";
   if (!fields.price?.trim() && !(variants && variant.price?.trim()))
     errors.price = "Map a product or variant price.";

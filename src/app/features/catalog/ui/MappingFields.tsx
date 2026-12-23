@@ -109,12 +109,16 @@ export function MappingFields({
             <InputField
               key={key}
               label={label}
-              maxLength={key === "defaultCurrency" ? 3 : 256}
+              maxLength={key === "defaultCurrency" ? 3 : key === "productUrl" ? 1024 : 256}
               placeholder={placeholder}
               value={mapping[key] ?? ""}
               error={errors[key]}
               list={key === "defaultCurrency" ? undefined : id + "-products"}
-              hint={key === "defaultCurrency" ? "Used when a currency is missing." : undefined}
+              hint={
+                key === "productUrl"
+                  ? "Map a URL field, or enter a path like /courses/{id}. Cortex uses your Base URL and the mapped product ID."
+                  : key === "defaultCurrency" ? "Used when a currency is missing." : undefined
+              }
               onChange={(e) => update({ [key]: e.target.value })}
             />
           ))}

@@ -22,7 +22,7 @@ function suggestOffer(paths: string[]) {
     if (path) attributes.push([key, path]);
   }
   return {
-    externalId: match(paths, "id", "externalId", "external_id", "product_id", "sku"),
+    externalId: match(paths, "id", "_id", "externalId", "external_id", "product_id", "sku"),
     price: match(paths, "pricing.amount", "price.amount", "price", "amount", "unit_price"),
     currency: match(paths, "currency", "pricing.currency", "price.currency", "currency_code"),
     stockQuantity: match(
@@ -70,6 +70,7 @@ export function suggestMapping(test: ConnectionTest): Draft["mapping"] | null {
       paths,
       "imageUrl",
       "image_url",
+      "thumbnail",
       "images[0].url",
       "image.url",
       "image",

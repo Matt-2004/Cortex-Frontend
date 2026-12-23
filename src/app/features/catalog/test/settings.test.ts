@@ -27,6 +27,15 @@ const store = {
   updatedAt: "",
 } satisfies Integration;
 
+test("a storefront path can replace a product URL field in saved settings", () => {
+  const draft = draftFrom(store);
+  draft.mapping.productUrl = "/courses/{id}";
+  expect(mappingErrors(draft)).not.toHaveProperty("productUrl");
+  expect(settingsRequest(draft, "").mapping.productUrl).toBe("/courses/{id}");
+  draft.mapping.productUrl = "/courses";
+  expect(mappingErrors(draft)).toHaveProperty("productUrl");
+});
+
 test("saved credentials survive a full edit or pause without reading a secret or writing response fields", () => {
   const draft = draftFrom(store);
   expect(canReuse(draft, store)).toBe(true);
