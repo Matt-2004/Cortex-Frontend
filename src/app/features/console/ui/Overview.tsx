@@ -1,425 +1,168 @@
 "use client";
 
-import { useCallback, useEffect, useState, useSyncExternalStore } from "react";
+import { useCallback, useSyncExternalStore } from "react";
 import Link from "next/link";
-import { clsx } from "clsx";
-import { Check, Plus } from "lucide-react";
-import { AiApiError, listSources } from "@/app/features/ai/api/aiApi";
-import type {
-  KnowledgeSource,
-  SourceType,
-} from "@/app/features/ai/types/ai.types";
-import {
-  hasTriedChat,
-  subscribeChatTried,
-} from "@/app/features/ai/utils/chatTried";
-import { relativeTime } from "@/app/features/ai/utils/relativeTime";
+import { Plus } from "lucide-react";
+import { hasTriedChat, subscribeChatTried } from "@/app/features/ai/utils/chatTried";
+import { widgetApi } from "@/app/features/chatbot/api/widgetApi";
+import { useOrganizationDocuments } from "@/app/features/documents/hooks/useOrganizationDocuments";
+import { useOrganizationPicker } from "@/app/features/documents/hooks/useOrganizationPicker";
+import { OrganizationPicker } from "@/app/features/documents/ui/OrganizationPicker";
 import { Container } from "@/app/features/landing/ui/primitives";
-import { organizationsApi } from "@/app/features/organizations/api/organizationsApi";
-import { useResource } from "@/app/features/console/hooks/useResource";
-import { PageHeader, SignedIn } from "@/app/features/console/ui/ConsoleShell";
+import { canManage, type Organization } from "@/app/features/organizations/types/organization.types";
+import { UsageMeter } from "@/app/features/organizations/ui/BillingPanel";
+import { formatBytes } from "@/app/features/organizations/utils/planFormat";
+import { useResource } from "../hooks/useResource";
+import { PageHeader, SignedIn, useConsoleUser } from "./ConsoleShell";
 import {
-  EmptyTableRow,
-  Panel,
-  Skeleton,
-  SkeletonRows,
-  buttonPrimary,
-  buttonSecondary,
-  mutedText,
-  rowLook,
-  tableLook,
-  tdLook,
-  textLink,
-  thLook,
-} from "@/app/features/console/ui/consoleUi";
+  ErrorState, Panel, PanelHeader, Skeleton, buttonPrimary, buttonSecondary, textLink,
+} from "./consoleUi";
+import { AnalyticsDemo } from "./AnalyticsDemo";
 
-/* ────────────────────────────────────────────────────────────
- * /console — the console's home.
- *
- * One job: show whether the assistant can answer and what it answers from.
- * A one-line status under the title, two plain stats, the latest documents.
- * A setup checklist shows only until setup is done. "Add content" exists
- * once, in the header.
- * ──────────────────────────────────────────────────────────── */
-
-const ORGANIZATIONS_PATH = "/console/organizations";
-const KNOWLEDGE_PATH = "/console/knowledge";
-const CHAT_PATH = "/console/chat";
-
-const RECENT_LIMIT = 5;
-
-type Sources =
-  | { status: "loading" }
-  | { status: "error"; message: string }
-  | { status: "ready"; data: KnowledgeSource[] };
-
-const SOURCE_TYPES: { type: SourceType; label: string }[] = [
-  { type: "file", label: "File" },
-  { type: "url", label: "Web page" },
-  { type: "text", label: "Pasted text" },
-];
-
-const typeLabel = (type: SourceType | null) =>
-  (
-    SOURCE_TYPES.find((entry) => entry.type === (type ?? "file")) ??
-    SOURCE_TYPES[0]
-  ).label;
-
-const status = (sources: Sources) => {
-  if (sources.status === "error") {
-    return `The knowledge base didn’t answer: ${sources.message}`;
-  }
-  if (sources.status === "ready" && sources.data.length === 0) {
-    return "Add your policies, FAQs or product pages so your assistant can answer visitors.";
-  }
-  if (sources.status === "ready") {
-    return "Your assistant is ready to answer visitors.";
-  }
-  return null;
-};
-
-// ─── Header ──────────────────────────────────────────────────────────
-
-const OverviewHeader = ({
-  sources,
-  onRetry,
-}: {
-  sources: Sources;
-  onRetry?: () => void;
-}) => {
-  const text = status(sources);
-  return (
-    <PageHeader
-      title="Overview"
-      description={text ?? <Skeleton className="h-5 w-80 max-w-full" />}
-      actions={
-        <>
-          {sources.status === "error" && onRetry && (
-            <button type="button" onClick={onRetry} className={buttonSecondary}>
-              Try again
-            </button>
-          )}
-          <Link href={KNOWLEDGE_PATH} className={buttonPrimary}>
-            <Plus aria-hidden="true" className="h-4 w-4" />
-            Add content
-          </Link>
-        </>
-      }
-    />
-  );
-};
-
-// ─── Page ────────────────────────────────────────────────────────────
-
-const Body = ({ children }: { children: React.ReactNode }) => (
-  <Container className="pt-8 pb-12">
-    <div className="@container flex flex-col gap-6">{children}</div>
-  </Container>
-);
+const description = "Check your knowledge base, track usage and see what needs attention.";
+const loading = <Skeleton className="h-32 w-full" />;
 
 export const Overview = () => (
-  <SignedIn
-    fallback={
-      // The real blocks in their loading state, so nothing jumps afterwards.
-      <>
-        <OverviewHeader sources={{ status: "loading" }} />
-        <Body>
-          <Stats sources={{ status: "loading" }} />
-          <RecentDocuments sources={{ status: "loading" }} />
-        </Body>
-      </>
-    }
-  >
+  <SignedIn fallback={<PageHeader title="Overview" description={description} />}>
     <OverviewContent />
   </SignedIn>
 );
 
 const OverviewContent = () => {
-  const [sources, setSources] = useState<Sources>({ status: "loading" });
-
-  const loadSources = useCallback(async () => {
-    try {
-      const data = await listSources();
-      setSources({ status: "ready", data });
-    } catch (error) {
-      setSources({
-        status: "error",
-        message:
-          error instanceof AiApiError
-            ? error.message
-            : "Couldn’t reach the knowledge base.",
-      });
-    }
-  }, []);
-
-  useEffect(() => {
-    void loadSources();
-  }, [loadSources]);
-
-  const retrySources = () => {
-    setSources({ status: "loading" });
-    void loadSources();
-  };
-
-  // Only for the setup step "Create an organization".
-  const loadOrganizations = useCallback(
-    (signal: AbortSignal) => organizationsApi.list(signal),
-    [],
-  );
-  const { resource: organizations } = useResource(loadOrganizations);
-
-  const chatTried = useSyncExternalStore(
-    subscribeChatTried,
-    hasTriedChat,
-    () => false,
-  );
-
-  const loading =
-    organizations.status === "loading" || sources.status === "loading";
-  const steps = setupSteps({
-    hasOrganization:
-      organizations.status === "ready" && organizations.data.length > 0,
-    hasContent: sources.status === "ready" && sources.data.length > 0,
-    chatTried,
-  });
-  const setupOpen = !loading && steps.some((step) => !step.done);
+  const { resource, selected, select, organizations, retry } = useOrganizationPicker();
 
   return (
     <>
-      <OverviewHeader sources={sources} onRetry={retrySources} />
-      <Body>
-        {setupOpen && <SetupPanel steps={steps} />}
-        <Stats sources={sources} />
-        <RecentDocuments sources={sources} />
-      </Body>
+      <PageHeader title="Overview" description={description}>
+        {selected && (
+          <div className="flex flex-wrap items-center gap-2 pt-3 pb-6">
+            <OrganizationPicker organizations={organizations} selectedId={selected.id} onSelect={select} />
+            {canManage(selected.role) && (
+              <Link href="/console/knowledge" className={buttonPrimary}>
+                <Plus className="h-4 w-4" aria-hidden="true" /> Add content
+              </Link>
+            )}
+            <Link href="/console/chat" className={buttonSecondary}>Test chat</Link>
+          </div>
+        )}
+      </PageHeader>
+      <Container className="pt-6 pb-12">
+        <div className="@container flex flex-col gap-6">
+          {selected ? (
+            <Dashboard key={selected.id} organization={selected} />
+          ) : resource.status === "error" ? (
+            <ErrorState title="Couldn’t load organizations" message={resource.error.message} onRetry={retry} />
+          ) : resource.status === "loading" ? loading : (
+            <Panel className="p-8 text-center text-sm">
+              <p className="mb-4">Create an organization or accept an invitation to get started.</p>
+              <Link href="/console/organizations" className={buttonPrimary}>Go to Organizations</Link>
+            </Panel>
+          )}
+        </div>
+      </Container>
     </>
   );
 };
 
-// ─── Stats ───────────────────────────────────────────────────────────
+const number = (value: number) => value.toLocaleString();
 
-const Stat = ({ label, value }: { label: string; value: React.ReactNode }) => (
-  <Panel className="px-5 py-4">
-    <dt className={clsx("text-sm", mutedText)}>{label}</dt>
-    <dd className="mt-1 text-2xl font-semibold tabular-nums">{value}</dd>
-  </Panel>
-);
-
-const Stats = ({ sources }: { sources: Sources }) => {
-  const docs = sources.status === "ready" ? sources.data : null;
-  const latest = docs ? Math.max(0, ...docs.map((s) => s.ingested_at ?? 0)) : 0;
-  const placeholder =
-    sources.status === "loading" ? <Skeleton className="h-8 w-20" /> : "—";
-
-  return (
-    <dl className="grid gap-4 @xl:grid-cols-2">
-      <Stat
-        label="Documents"
-        value={docs ? docs.length.toLocaleString() : placeholder}
-      />
-      <Stat
-        label="Last added"
-        value={docs ? (latest ? relativeTime(latest) : "Never") : placeholder}
-      />
-    </dl>
+const Dashboard = ({ organization }: { organization: Organization }) => {
+  const { id, role } = organization;
+  const user = useConsoleUser();
+  const editable = canManage(role);
+  const { resource, usage, retry, refresh } = useOrganizationDocuments(organization);
+  const loadWidget = useCallback(
+    (signal: AbortSignal) => editable ? widgetApi.get(id, signal) : Promise.resolve(null),
+    [editable, id],
   );
-};
-
-// ─── Recent documents ────────────────────────────────────────────────
-
-const DOCUMENT_COLUMNS = ["w-full", "hidden @xl:table-cell", ""];
-
-const RecentDocuments = ({ sources }: { sources: Sources }) => {
-  const docs = sources.status === "ready" ? sources.data : null;
-  const recent = docs
-    ? [...docs]
-        .sort((a, b) => (b.ingested_at ?? 0) - (a.ingested_at ?? 0))
-        .slice(0, RECENT_LIMIT)
-    : [];
+  const widget = useResource(loadWidget);
+  const tested = useSyncExternalStore(
+    subscribeChatTried, () => hasTriedChat(user.id, id), () => false,
+  );
+  const docs = resource.status === "ready" ? resource.data : null;
+  const failed = docs?.filter((doc) => doc.status === "Failed") ?? [];
+  const ready = docs?.filter((doc) => doc.status === "Ready").length ?? 0;
+  const subscription = usage.status === "ready" ? usage.data : null;
+  const config = widget.resource.status === "ready" ? widget.resource.data : null;
+  const tasks = [];
+  if (docs && !docs.length && editable) {
+    tasks.push(["Add your first document", "/console/knowledge", "Add content"]);
+  }
+  if (failed.length) {
+    tasks.push([failed.length + " failed · " + failed[0].fileName, "/console/knowledge", "Review"]);
+  }
+  if (ready && !tested) {
+    tasks.push(["Test an answer in this browser", "/console/chat", "Open chat"]);
+  }
+  if (editable && widget.resource.status === "ready") {
+    if (!config) tasks.push(["Customize your chat widget", "/console/widget", "Set up"]);
+    else if (!config.isEnabled || !config.allowedOrigins.length) {
+      tasks.push([!config.isEnabled ? "Widget disabled" : "No website configured", "/console/integration", "Review"]);
+    }
+  }
 
   return (
-    <Panel className="min-w-0 overflow-hidden">
-      <section aria-labelledby="recent-documents">
-        <div className="flex items-center justify-between gap-4 px-4 py-4 sm:px-6">
-          <h2 id="recent-documents" className="text-base font-semibold">
-            Recent documents
-          </h2>
-          {docs && docs.length > 0 && (
-            <Link
-              href={KNOWLEDGE_PATH}
-              className={clsx(textLink, "-my-2 py-2 text-sm")}
-            >
-              View all
-            </Link>
-          )}
-        </div>
-        <table className={tableLook}>
-          <thead>
-            <tr>
-              <th scope="col" className={clsx(thLook, "w-full")}>
-                Name
-              </th>
-              <th scope="col" className={clsx(thLook, "hidden @xl:table-cell")}>
-                Type
-              </th>
-              <th scope="col" className={clsx(thLook, "text-right")}>
-                Added
-              </th>
-            </tr>
-          </thead>
-          <tbody aria-busy={sources.status === "loading"}>
-            {sources.status === "loading" && (
-              <SkeletonRows columns={DOCUMENT_COLUMNS} />
-            )}
-
-            {/* The header offers "Try again": not repeated here. */}
-            {sources.status === "error" && (
-              <EmptyTableRow colSpan={3} title="Documents could not be loaded">
-                {sources.message}
-              </EmptyTableRow>
-            )}
-
-            {docs && recent.length === 0 && (
-              <EmptyTableRow colSpan={3} title="No documents yet">
-                Use{" "}
-                <span className="font-medium text-brand-ink">Add content</span>{" "}
-                at the top of this page.
-              </EmptyTableRow>
-            )}
-
-            {recent.map((source, index) => (
-              <tr
-                key={source.source_id}
-                style={{ "--row": index } as React.CSSProperties}
-                className={clsx("console-row-in", rowLook)}
-              >
-                {/* max-w-0 lets the title truncate instead of widening the table. */}
-                <td className={clsx(tdLook, "w-full max-w-0")}>
-                  <p className="truncate font-medium">
-                    {source.title || source.source_id}
-                  </p>
-                  <p className={clsx("mt-0.5 text-xs @xl:hidden", mutedText)}>
-                    {typeLabel(source.source_type)}
-                  </p>
-                </td>
-                <td
-                  className={clsx(
-                    tdLook,
-                    "hidden whitespace-nowrap @xl:table-cell",
-                    mutedText,
-                  )}
-                >
-                  {typeLabel(source.source_type)}
-                </td>
-                <td
-                  className={clsx(
-                    tdLook,
-                    "text-right whitespace-nowrap",
-                    mutedText,
-                  )}
-                >
-                  {relativeTime(source.ingested_at)}
-                </td>
-              </tr>
+    <>
+      {tasks.length > 0 && (
+        <Panel>
+          <PanelHeader title={docs?.length ? "Next steps" : "Get set up"} />
+          <ul className="divide-y divide-brand-ink/10 px-4 text-sm">
+            {tasks.map(([label, href, action]) => (
+              <li key={href} className="flex items-center justify-between gap-3 py-3">
+                <span className="min-w-0 break-words">{label}</span>
+                <Link className={textLink + " shrink-0"} href={href}>{action}</Link>
+              </li>
             ))}
-          </tbody>
-        </table>
-      </section>
-    </Panel>
-  );
-};
-
-// ─── Setup ───────────────────────────────────────────────────────────
-
-type SetupStep = {
-  done: boolean;
-  title: string;
-  href: string;
-  action: string;
-};
-
-const setupSteps = ({
-  hasOrganization,
-  hasContent,
-  chatTried,
-}: {
-  hasOrganization: boolean;
-  hasContent: boolean;
-  chatTried: boolean;
-}): SetupStep[] => [
-  {
-    done: hasOrganization,
-    title: "Create an organization",
-    href: ORGANIZATIONS_PATH,
-    action: "Create",
-  },
-  {
-    done: hasContent,
-    title: "Add your content",
-    href: KNOWLEDGE_PATH,
-    action: "Add",
-  },
-  {
-    done: chatTried,
-    title: "Test the answers in chat",
-    href: CHAT_PATH,
-    action: "Open chat",
-  },
-];
-
-/** A checklist to tick off, shown only until every step is done. */
-const SetupPanel = ({ steps }: { steps: SetupStep[] }) => {
-  const completed = steps.filter((step) => step.done).length;
-
-  return (
-    <Panel className="min-w-0">
-      <section aria-labelledby="setup" className="px-4 pt-4 pb-1 sm:px-6">
-        <div className="flex items-baseline justify-between gap-4">
-          <h2 id="setup" className="text-base font-semibold">
-            Get set up
-          </h2>
-          <p className={clsx("text-sm tabular-nums", mutedText)}>
-            {completed} of {steps.length} done
-          </p>
-        </div>
-        <ol className="mt-2 divide-y divide-brand-ink/10">
-          {steps.map((step) => (
-            <li key={step.title} className="flex items-center gap-3 py-3">
-              <span
-                aria-hidden="true"
-                className={clsx(
-                  "flex h-[18px] w-[18px] shrink-0 items-center justify-center rounded-full",
-                  step.done
-                    ? "bg-primary-700 text-white"
-                    : "border border-brand-ink/30",
-                )}
-              >
-                {step.done && <Check className="h-3 w-3" strokeWidth={3} />}
-              </span>
-              <p
-                className={clsx(
-                  "min-w-0 flex-1 text-sm",
-                  step.done ? "text-brand-ink-subtle line-through" : "font-medium",
-                )}
-              >
-                {step.title}
-                <span className="sr-only">
-                  {step.done ? " (done)" : " (to do)"}
-                </span>
-              </p>
-              {!step.done && (
-                <Link
-                  href={step.href}
-                  aria-label={`${step.action}: ${step.title}`}
-                  className={clsx(textLink, "-my-2 shrink-0 py-2 text-sm")}
-                >
-                  {step.action}
-                </Link>
-              )}
-            </li>
-          ))}
-        </ol>
-      </section>
-    </Panel>
+          </ul>
+        </Panel>
+      )}
+      {docs ? (
+        <Panel>
+          <PanelHeader title="Knowledge base" actions={<Link href="/console/knowledge" className={textLink}>View documents</Link>} />
+          <dl className="grid grid-cols-2 gap-4 p-4 @lg:grid-cols-4">
+            {Object.entries({
+              Documents: docs.length, Ready: ready,
+              "In progress": docs.length - ready - failed.length, Failed: failed.length,
+            }).map(([label, count]) => (
+              <div key={label}>
+                <dt className="text-sm text-brand-ink-muted">{label}</dt>
+                <dd className="mt-1 text-2xl font-semibold tabular-nums">{number(count)}</dd>
+              </div>
+            ))}
+          </dl>
+        </Panel>
+      ) : resource.status === "error" ? (
+        <ErrorState title="Couldn’t load documents" message={resource.error.message} onRetry={retry} />
+      ) : loading}
+      {subscription && (
+        <Panel>
+          <PanelHeader title="Plan usage" description={subscription.plan.name}
+            actions={<Link className={textLink} href={"/console/organizations/" + id}>View plan</Link>} />
+          <dl className="grid gap-5 p-4 @lg:grid-cols-3">
+            <UsageMeter label="AI answers this period" used={subscription.usage.aiAnswersUsed}
+              limit={subscription.plan.aiAnswersPerPeriod} format={number} />
+            <UsageMeter label="Documents" used={subscription.usage.documentCount}
+              limit={subscription.plan.maxDocuments} format={number} />
+            <UsageMeter label="Storage" used={subscription.usage.storageBytes}
+              limit={subscription.plan.maxStorageBytes} format={formatBytes} />
+          </dl>
+        </Panel>
+      )}
+      {editable && usage.status === "loading" && loading}
+      {usage.status === "error" && (
+        <ErrorState title="Couldn’t load plan usage" message={usage.error.message} onRetry={refresh} />
+      )}
+      {widget.resource.status === "error" && (
+        <ErrorState title="Couldn’t load widget" message={widget.resource.error.message} onRetry={widget.retry} />
+      )}
+      {config && (
+        <Panel>
+          <PanelHeader title="Website widget"
+            description={[config.name, config.isEnabled ? "Enabled" : "Disabled", config.allowedOrigins.length + " allowed origins"].join(" · ")}
+            actions={<Link href="/console/widget" className={textLink}>Edit widget</Link>} />
+        </Panel>
+      )}
+      <AnalyticsDemo organizationId={id} />
+    </>
   );
 };

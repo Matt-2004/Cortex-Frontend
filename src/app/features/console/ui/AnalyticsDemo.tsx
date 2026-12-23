@@ -1,0 +1,76 @@
+import { Badge, Panel, PanelHeader, inputLook } from "./consoleUi";
+
+const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
+const samples = [
+  {
+    daily: [126, 174, 153, 212, 246, 181, 156],
+    missed: 72,
+    topics: { Shipping: 38, Returns: 26, Payments: 21, Other: 15 },
+    gaps: { "Do you ship internationally?": 24, "Can I return a sale item?": 18, "Can I pay with KBZPay?": 12 },
+  },
+  {
+    daily: [42, 58, 75, 63, 52, 30, 40],
+    missed: 36,
+    topics: { Billing: 45, "Sign-in": 27, Integrations: 18, Other: 10 },
+    gaps: { "Can I pay annually?": 14, "How do I reset two-factor authentication?": 9, "Is there a free trial?": 6 },
+  },
+];
+
+// Keep fixtures separate from live usage. Drafts disappear on organization change.
+export const AnalyticsDemo = ({ organizationId }: { organizationId: string }) => {
+  const index = organizationId.charCodeAt(organizationId.length - 1) % samples.length;
+  const { daily, missed, topics, gaps } = samples[index];
+  const total = daily.reduce((sum, value) => sum + value, 0);
+  const rate = ((1 - missed / total) * 100).toFixed(1);
+
+  return (
+    <Panel>
+      <PanelHeader title="Conversation analytics" actions={<Badge tone="accent">Demo</Badge>}
+        description="Sample week only. These numbers and questions are fictional." />
+      <div className="grid gap-6 p-4 text-sm @2xl:grid-cols-[2fr_1fr]">
+        <div>
+          <h3 className="font-semibold">Daily questions</h3>
+          <p className="mt-1 text-xs text-brand-ink-muted">
+            {total.toLocaleString()} questions · {rate}% answered · {missed} unanswered
+          </p>
+          <ol className="mt-4 flex items-end gap-1 text-center text-xs tabular-nums">
+            {daily.map((count, i) => (
+              <li className="flex-1" key={days[i]}>
+                {count}
+                <div className="mx-auto my-2 w-2/3 max-w-12 rounded-t-control bg-brand-teal"
+                  style={{ height: 112 * count / Math.max(...daily) }} />
+                {days[i]}
+              </li>
+            ))}
+          </ol>
+        </div>
+        <div>
+          <h3 className="font-semibold">Top topics</h3>
+          {Object.entries(topics).map(([topic, share]) => (
+            <div key={topic} className="mt-3">
+              <div className="flex justify-between gap-2">{topic}<span>{share}%</span></div>
+              <div className="mt-1 h-1.5 rounded-full bg-brand-wash">
+                <div className="h-full rounded-full bg-brand-teal" style={{ width: share + "%" }} />
+              </div>
+            </div>
+          ))}
+        </div>
+      </div>
+      <div className="border-t border-brand-ink/10 px-4 py-3 text-sm">
+        <h3 className="mb-2 font-semibold">Most frequent unanswered questions</h3>
+        {Object.entries(gaps).map(([question, count]) => (
+          <details key={question} className="border-t border-brand-ink/10 py-2.5">
+            <summary className="cursor-pointer">
+              <span className="float-right ml-3 text-brand-ink-muted">{count} asks</span>
+              {question}
+            </summary>
+            <label className="mt-3 block text-xs text-brand-ink-muted">
+              Demo answer · Drafts are discarded when you switch organizations or leave this page.
+              <textarea className={inputLook + " mt-2 h-20 py-2"} placeholder="Draft an answer…" />
+            </label>
+          </details>
+        ))}
+      </div>
+    </Panel>
+  );
+};

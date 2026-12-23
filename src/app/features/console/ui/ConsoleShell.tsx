@@ -14,6 +14,7 @@ import {
   Suspense,
   type ReactNode,
 } from "react";
+import { OrganizationChoiceProvider } from "./OrganizationChoice";
 import { flushSync } from "react-dom";
 import Image from "next/image";
 import Link from "next/link";
@@ -455,7 +456,11 @@ export const ConsoleShell = ({ children }: { children: ReactNode }) => {
         >
           {session.status !== "error" && (
             <ConsoleUserContext.Provider value={user}>
-              {children}
+              {user ? (
+                <OrganizationChoiceProvider key={user.id} userId={user.id}>
+                  {children}
+                </OrganizationChoiceProvider>
+              ) : children}
             </ConsoleUserContext.Provider>
           )}
 

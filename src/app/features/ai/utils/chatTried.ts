@@ -3,21 +3,22 @@
  * question — so the Overview's setup checklist can tick "Test in chat".
  * A per-viewer convenience: losing it only re-shows a checklist step.
  */
-const KEY = "cortex.chat-tried";
+const key = (userId: string, organizationId: string) =>
+  `cortex.chat-tried.${userId}.${organizationId}`;
 const listeners = new Set<() => void>();
 
-export function markChatTried() {
+export function markChatTried(userId: string, organizationId: string) {
   try {
-    localStorage.setItem(KEY, "1");
+    localStorage.setItem(key(userId, organizationId), "1");
   } catch {
     // Storage blocked: the step just stays unticked.
   }
   listeners.forEach((listener) => listener());
 }
 
-export function hasTriedChat(): boolean {
+export function hasTriedChat(userId: string, organizationId: string): boolean {
   try {
-    return localStorage.getItem(KEY) === "1";
+    return localStorage.getItem(key(userId, organizationId)) === "1";
   } catch {
     return false;
   }

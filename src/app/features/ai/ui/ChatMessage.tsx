@@ -6,7 +6,7 @@
 
 import { Fragment, useState } from "react";
 import { clsx } from "clsx";
-import { AlertTriangle, ChevronDown, ExternalLink, Info } from "lucide-react";
+import { AlertTriangle, ChevronDown, ExternalLink, Info, Sparkles, BookOpen } from "lucide-react";
 import type { ChatRecommendation, ChatSource } from "../types/ai.types";
 
 export interface UiMessage {
@@ -83,8 +83,8 @@ export const ChatMessage = ({ message }: { message: UiMessage }) => {
 
   if (message.role === "user") {
     return (
-      <div className="flex justify-end">
-        <p className="max-w-[85%] rounded-box rounded-br-badge bg-primary-700 px-4 py-2.5 text-sm leading-relaxed whitespace-pre-wrap text-white sm:max-w-[75%]">
+      <div className="flex justify-end not-first:mt-3">
+        <p className="max-w-[85%] wrap-anywhere rounded-2xl rounded-br-md bg-primary-100 px-4 py-2.5 text-[15px] leading-6 whitespace-pre-wrap text-brand-ink sm:max-w-[75%]">
           <span className="sr-only">You: </span>
           {message.content}
         </p>
@@ -99,10 +99,15 @@ export const ChatMessage = ({ message }: { message: UiMessage }) => {
   return (
     <article
       aria-busy={streaming}
-      className="flex max-w-[92%] flex-col gap-2.5 sm:max-w-[80%]"
+      className="flex min-w-0 max-w-[72ch] flex-col gap-2 wrap-anywhere"
     >
-      <div className="rounded-box rounded-bl-badge border border-brand-ink/10 bg-white px-4 py-3 text-sm leading-relaxed text-brand-ink">
-        <span className="sr-only">Assistant: </span>
+      <div className="flex items-center gap-2 text-sm font-semibold text-brand-ink">
+        <span className="grid size-7 place-items-center rounded-full bg-brand-teal/10 text-primary-700">
+          <Sparkles aria-hidden="true" className="size-4" />
+        </span>
+        Cortex
+      </div>
+      <div className="text-[15px] leading-7 text-brand-ink">
         {message.content ? (
           <p className="whitespace-pre-wrap">
             <AnswerText
@@ -162,8 +167,10 @@ export const ChatMessage = ({ message }: { message: UiMessage }) => {
             onClick={() => setShowSources((v) => !v)}
             aria-expanded={showSources}
             aria-controls={`${message.id}-sources`}
-            className="inline-flex items-center gap-1 rounded-badge px-1 py-0.5 font-medium text-brand-ink-muted hover:text-brand-ink"
+            className="inline-flex items-center gap-1.5 rounded-full border border-brand-ink/10 bg-brand-mist px-3 py-1.5 font-medium text-brand-ink-muted hover:bg-brand-wash hover:text-brand-ink"
           >
+            <BookOpen aria-hidden="true" className="size-3.5" />
+            {sources.length} source{sources.length === 1 ? "" : "s"}
             <ChevronDown
               aria-hidden="true"
               className={clsx(
@@ -171,7 +178,6 @@ export const ChatMessage = ({ message }: { message: UiMessage }) => {
                 showSources && "rotate-180",
               )}
             />
-            {sources.length} source{sources.length === 1 ? "" : "s"}
           </button>
           <ol
             id={`${message.id}-sources`}
