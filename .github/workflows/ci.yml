@@ -39,6 +39,9 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      - name: Catalog tests
+        run: npm run test:catalog
+
       # Reuses Next's compiler cache between runs; keyed on the lockfile and sources.
       - uses: actions/cache@v4
         with:

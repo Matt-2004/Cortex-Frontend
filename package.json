@@ -8,7 +8,8 @@
     "start": "next start",
     "lint": "eslint .",
     "typecheck": "tsc --noEmit -p .",
-    "check": "npm run typecheck && npm run lint && npm run build"
+    "test:catalog": "jest --config jest.catalog.config.mjs --runInBand",
+    "check": "npm run typecheck && npm run lint && npm run test:catalog && npm run build"
   },
   "dependencies": {
     "axios": "^1.21.0",

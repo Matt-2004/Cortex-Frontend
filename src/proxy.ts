@@ -41,7 +41,7 @@ export function proxy(request: NextRequest) {
 
 /* Prefetches are skipped so a signed-out redirect is never stored in the
    client's route cache and replayed after login. They only return the static
-   shell, and ConsoleShell shows none of it until the session check passes. */
+   shell, and signed-in page content waits for the session check. */
 export const config = {
   matcher: [
     {

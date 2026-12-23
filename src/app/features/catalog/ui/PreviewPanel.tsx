@@ -1,0 +1,144 @@
+import { FileJson, ShieldCheck, CheckCircle2 } from "lucide-react";
+import { Badge, Panel, PanelHeader, Notice } from "@/app/features/console/ui/consoleUi";
+import type { ConnectionTest, Preview, Product } from "../types/catalog.types";
+import { attributes, inventory, price, productPrice } from "../utils/format";
+import { MappingIssues, ProductLinks } from "./CatalogDisplay";
+
+function PreviewItem({ product }: { product: Product }) {
+  const summary = [product.brand, product.category, attributes(product.attributes)]
+    .filter(Boolean)
+    .join(" · ");
+  return (
+    <li className="space-y-2 py-4 text-sm wrap-anywhere">
+      <div className="flex flex-wrap items-start justify-between gap-2">
+        <div>
+          <h4 className="font-semibold">{product.name}</h4>
+          <p className="text-xs text-brand-ink-muted">ID {product.externalId}</p>
+        </div>
+        <div className="sm:text-right">
+          <p className="font-medium tabular-nums">{productPrice(product)}</p>
+          <p className="text-xs text-brand-ink-muted">{inventory(product)}</p>
+        </div>
+      </div>
+      {summary && <p className="text-brand-ink-muted">{summary}</p>}
+      {product.description && (
+        <p className="line-clamp-3 text-brand-ink-muted">{product.description}</p>
+      )}
+      {!!product.variants.length && (
+        <details>
+          <summary className="cursor-pointer font-medium">
+            {product.variants.length} variants
+          </summary>
+          <ul className="mt-1 divide-y divide-brand-ink/10">
+            {product.variants.map((v) => (
+              <li key={v.externalId} className="py-2 text-xs">
+                <p>
+                  {[v.sku || v.externalId, attributes(v.attributes)].filter(Boolean).join(" · ")}
+                </p>
+                <p className="text-brand-ink-muted">
+                  {price(v)} · {inventory(v)}
+                </p>
+              </li>
+            ))}
+          </ul>
+        </details>
+      )}
+      <ProductLinks product={product} />
+    </li>
+  );
+}
+
+export function PreviewPanel({ preview }: { preview: Preview }) {
+  return (
+    <Panel className="min-w-0">
+      <PanelHeader
+        title="Product preview"
+        count={preview.products.length}
+        description="Up to five items from the first response."
+      />
+      <div className="px-4">
+        {preview.errors.length > 0 && (
+          <div className="py-3">
+            <MappingIssues errors={preview.errors} />
+          </div>
+        )}
+        {!preview.products.length && !preview.errors.length && (
+          <div className="py-4">
+            <Notice tone="warning">
+              This response contained no products. A complete empty import will remove all products
+              from the active catalog.
+            </Notice>
+          </div>
+        )}
+        <ul className="divide-y divide-brand-ink/10">
+          {preview.products.map((p, i) => (
+            <PreviewItem product={p} key={p.externalId + i} />
+          ))}
+        </ul>
+      </div>
+    </Panel>
+  );
+}
+
+export function SamplePanel({
+  sample,
+  suggested,
+}: {
+  sample: ConnectionTest | null;
+  suggested: boolean;
+}) {
+  if (sample)
+    return (
+      <Panel className="min-w-0 overflow-hidden">
+        <div className="space-y-2 p-4">
+          <div className="flex items-center justify-between gap-2">
+            <h3 className="text-sm font-semibold">API response</h3>
+            <Badge tone="success">
+              <CheckCircle2 aria-hidden size={13} className="mr-1" /> Test passed
+            </Badge>
+          </div>
+          <p className="text-sm text-brand-ink-muted">
+            {suggested
+              ? "We filled in matching fields. Check the paths before you import."
+              : "Choose a suggested path or enter your own."}
+          </p>
+        </div>
+        <pre
+          className="max-h-80 overflow-auto bg-brand-ink px-4 py-3 font-receipt text-xs leading-5 text-white"
+          tabIndex={0}
+          aria-label="Masked response sample"
+        >
+          {JSON.stringify(sample.sample, null, 2)}
+        </pre>
+        <p className="p-4 text-xs text-brand-ink-muted">
+          Values are masked.{sample.truncated && " Only part of the response is shown."}
+        </p>
+      </Panel>
+    );
+
+  return (
+    <Panel className="divide-y divide-brand-ink/10 px-5">
+      <div className="py-5">
+        <FileJson aria-hidden className="mb-3 text-primary-700" size={23} />
+        <h3 className="font-semibold">Start with a product list</h3>
+        <p className="mt-1.5 text-sm text-brand-ink-muted">
+          Your store needs an HTTPS API or a JSON feed. Test the connection to see a masked response
+          and suggest field paths.
+        </p>
+        <div className="mt-4 space-y-2 rounded-box bg-brand-mist p-3 text-xs">
+          <p className="font-medium text-brand-ink-muted">Example request</p>
+          <code className="block font-receipt wrap-anywhere">
+            <span className="font-medium text-primary-700">GET </span>https://shop.example/products
+          </code>
+        </div>
+      </div>
+      <div className="flex items-start gap-3 py-4 text-sm text-brand-ink-muted">
+        <ShieldCheck aria-hidden className="mt-0.5 shrink-0 text-primary-700" size={18} />
+        <p>
+          Use a read-only key or token. Cortex only reads your store and cannot check what
+          permissions your key grants.
+        </p>
+      </div>
+    </Panel>
+  );
+}

@@ -28,6 +28,7 @@ import {
   LogOut,
   Menu,
   MessageSquare,
+  Package,
   SlidersHorizontal,
   X,
   type LucideIcon,
@@ -119,6 +120,7 @@ const NAV: { heading: string; items: NavItem[] }[] = [
     items: [
       { href: "/console", label: "Overview", icon: LayoutDashboard },
       { href: "/console/knowledge", label: "Knowledge base", icon: BookOpen },
+      { href: "/console/catalog", label: "Product catalog", icon: Package },
       { href: "/console/chat", label: "Chat", icon: MessageSquare },
     ],
   },
@@ -224,8 +226,8 @@ const NavList = ({
 
 /**
  * Frame around every console screen: a left sidebar (a drawer below lg) and
- * the session check. Nothing of the console shows until `/api/auth/me` has
- * confirmed the session: the proxy only looks at whether cookies exist.
+ * the session check. Each page renders its SignedIn fallback while
+ * `/api/auth/me` confirms the session.
  */
 export const ConsoleShell = ({ children }: { children: ReactNode }) => {
   const router = useRouter();
@@ -324,16 +326,6 @@ export const ConsoleShell = ({ children }: { children: ReactNode }) => {
     flushSync(() => setSession({ status: "loading" }));
     window.location.replace(SIGN_IN_PATH);
   };
-
-  if (session.status === "loading") {
-    return (
-      <div
-        role="status"
-        aria-label="Checking your session"
-        className="h-dvh bg-brand-wash"
-      />
-    );
-  }
 
   const user = session.status === "ready" ? session.user : null;
 
@@ -452,6 +444,7 @@ export const ConsoleShell = ({ children }: { children: ReactNode }) => {
 
         <main
           id="console-main"
+          aria-busy={session.status === "loading"}
           className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-brand-wash"
         >
           {session.status !== "error" && (
