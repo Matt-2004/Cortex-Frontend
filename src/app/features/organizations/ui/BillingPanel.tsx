@@ -541,7 +541,7 @@ const CurrentPlanDetails = ({
 };
 
 /** "320 / 500" over a bar. A plan with no allowance (Free) says so instead. */
-const UsageMeter = ({
+export const UsageMeter = ({
   label,
   used,
   limit,

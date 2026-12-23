@@ -11,6 +11,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { clsx } from "clsx";
 import { Container } from "@/app/features/landing/ui/primitives";
 import { organizationsApi } from "../api/organizationsApi";
+import { useOpenedOrganization } from "@/app/features/console/ui/OrganizationChoice";
 import { useResource } from "@/app/features/console/hooks/useResource";
 import { canManage } from "../types/organization.types";
 import { PageHeader, SignedIn } from "@/app/features/console/ui/ConsoleShell";
@@ -71,6 +72,7 @@ const Organization = ({ organizationId }: { organizationId: string }) => {
     [organizationId],
   );
   const { resource, reload, retry } = useResource(load);
+  useOpenedOrganization(resource.status === "ready" ? resource.data.id : undefined);
 
   if (resource.status === "loading") return <OrganizationDetailSkeleton />;
 
