@@ -48,11 +48,11 @@ import { SuggestedQuestionsPanel } from "./SuggestedQuestionsPanel";
 
 const TITLE = "Widget";
 const DESCRIPTION =
-  "Change how the chat widget on your website looks and greets visitors. The preview updates as you type.";
+  "Set up your chat widget in three steps.";
 
 /**
  * From xl: settings on the left, the preview on the right, kept in view
- * while the settings scroll. Narrower screens stack them, preview first.
+ * while the settings scroll. Narrower screens stack them, settings first.
  */
 const columns =
   "grid gap-4 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] xl:items-start";
@@ -63,7 +63,7 @@ const Loading = () => (
       <Skeleton className="h-56 w-full rounded-card" />
       <Skeleton className="h-64 w-full rounded-card" />
     </div>
-    <Skeleton className="order-first h-[620px] w-full rounded-card xl:order-none" />
+    <Skeleton className="h-[620px] w-full rounded-card" />
   </div>
 );
 
@@ -212,7 +212,11 @@ const OrganizationChatbot = ({
   const [publishing, setPublishing] = useState(false);
   const [exists, setExists] = useState(initialWidget !== null);
 
+  const [step, setStep] = useState(0);
   const errors = validateSettings(draft);
+  const steps = ["Identity", "Appearance", "Websites"];
+  const issues = [errors.name || errors.welcomeMessage, errors.primaryColor, errors.allowedOrigins];
+  const firstIssue = issues.findIndex(Boolean);
   const invalid = hasWidgetErrors(errors);
   const look = toLook(draft, saved, organization.name);
 
@@ -255,15 +259,6 @@ const OrganizationChatbot = ({
             >
               Discard
             </button>
-            <button
-              type="button"
-              onClick={onPublish}
-              disabled={!dirty || invalid || publishing}
-              className={buttonPrimary}
-            >
-              {publishing && <Spinner />}
-              {publishing ? "Saving…" : "Save widget"}
-            </button>
           </div>
         }
       />
@@ -272,48 +267,109 @@ const OrganizationChatbot = ({
         <div className={columns}>
           <fieldset disabled={publishing} className="flex min-w-0 flex-col gap-4">
             <legend className="sr-only">Chatbot settings</legend>
-            <IdentityPanel settings={draft} errors={errors} onChange={update} />
-            <AppearancePanel
-              settings={draft}
-              errors={errors}
-              previewColor={look.color}
-              onChange={update}
-            />
-            <Panel className="flex flex-col gap-4 p-4">
-              <Field
-                label="Allowed website origins"
-                htmlFor="chatbot-origins"
-                hint="One origin per line, such as https://example.com or http://localhost:3001."
-                error={errors.allowedOrigins}
-              >
-                <textarea
-                  id="chatbot-origins"
-                  value={draft.allowedOrigins}
-                  onChange={(event) => update("allowedOrigins", event.target.value)}
-                  rows={3}
-                  spellCheck={false}
-                  aria-invalid={Boolean(errors.allowedOrigins)}
-                  aria-describedby={errors.allowedOrigins ? "chatbot-origins-error" : "chatbot-origins-hint"}
-                  className={`${inputLook} h-auto resize-y py-2`}
+            <nav aria-label="Widget setup" className="flex gap-1 rounded-card border border-black/10 bg-white p-1">
+              {steps.map((label, index) => (
+                <button
+                  key={label}
+                  type="button"
+                  aria-current={step === index ? "step" : undefined}
+                  onClick={() => setStep(index)}
+                  className={`flex flex-1 flex-wrap items-center justify-center gap-1.5 rounded-md px-1 py-2 text-xs font-medium ${step === index ? "bg-teal-50 text-teal-900" : "text-brand-ink-muted hover:bg-black/5"}`}
+                >
+                  <span className={`grid size-5 place-items-center rounded-full ${step === index ? "bg-teal-700 text-white" : "bg-black/5"}`}>
+                    {index + 1}
+                  </span>
+                  {label}
+                </button>
+              ))}
+            </nav>
+            <span className="sr-only" role="status">
+              Step {step + 1} of {steps.length}, {steps[step]}
+            </span>
+            <div hidden={step !== 0}>
+              <IdentityPanel settings={draft} errors={errors} onChange={update} />
+              <details className="mt-3 text-sm text-brand-ink-muted">
+                <summary className="cursor-pointer py-1">
+                  Suggested questions (preview only)
+                </summary>
+                <SuggestedQuestionsPanel
+                  questions={draft.suggestedQuestions}
+                  errors={errors.suggestedQuestions}
+                  onChange={(questions) => update("suggestedQuestions", questions)}
                 />
-              </Field>
-              <label className="flex items-center gap-2 text-sm text-brand-ink">
-                <input
-                  type="checkbox"
-                  checked={draft.isEnabled}
-                  onChange={(event) => update("isEnabled", event.target.checked)}
-                />
-                Enable widget configuration for these websites
-              </label>
-            </Panel>
-            <SuggestedQuestionsPanel
-              questions={draft.suggestedQuestions}
-              errors={errors.suggestedQuestions}
-              onChange={(questions) => update("suggestedQuestions", questions)}
-            />
+              </details>
+            </div>
+            {step === 1 && (
+              <AppearancePanel
+                settings={draft}
+                errors={errors}
+                previewColor={look.color}
+                onChange={update}
+              />
+            )}
+            {step === 2 && (
+              <Panel className="flex flex-col gap-4 p-4">
+                <Field
+                  label="Website addresses"
+                  htmlFor="chatbot-origins"
+                  hint="Enter one address per line, including https:// and no page path."
+                  error={errors.allowedOrigins}
+                >
+                  <textarea
+                    id="chatbot-origins"
+                    value={draft.allowedOrigins}
+                    onChange={(event) => update("allowedOrigins", event.target.value)}
+                    rows={3}
+                    spellCheck={false}
+                    aria-invalid={Boolean(errors.allowedOrigins)}
+                    aria-describedby={errors.allowedOrigins ? "chatbot-origins-error" : "chatbot-origins-hint"}
+                    className={`${inputLook} h-auto resize-y py-2`}
+                  />
+                </Field>
+                <label className="flex items-center gap-2 text-sm text-brand-ink">
+                  <input
+                    type="checkbox"
+                    checked={draft.isEnabled}
+                    onChange={(event) => update("isEnabled", event.target.checked)}
+                  />
+                  Enable the widget on these websites
+                </label>
+              </Panel>
+            )}
+            <div className="flex items-center justify-between gap-2">
+              {step > 0 && (
+                <button type="button" className={buttonSecondary} onClick={() => setStep(step - 1)}>
+                  Back
+                </button>
+              )}
+              {step < steps.length - 1 ? (
+                <button
+                  type="button"
+                  className={`${buttonPrimary} ml-auto`}
+                  disabled={Boolean(issues[step])}
+                  onClick={() => setStep(step + 1)}
+                >
+                  Next · {steps[step + 1]}
+                </button>
+              ) : firstIssue >= 0 && firstIssue < step ? (
+                <button type="button" className={buttonPrimary} onClick={() => setStep(firstIssue)}>
+                  Fix {steps[firstIssue]}
+                </button>
+              ) : (
+                <button
+                  type="button"
+                  onClick={onPublish}
+                  disabled={!dirty || invalid || publishing}
+                  className={buttonPrimary}
+                >
+                  {publishing && <Spinner />}
+                  {publishing ? "Saving…" : "Save widget"}
+                </button>
+              )}
+            </div>
           </fieldset>
 
-          <div className="order-first min-w-0 xl:sticky xl:top-6 xl:order-none">
+          <div className="min-w-0 xl:sticky xl:top-6">
             <ChatbotPreview look={look} />
           </div>
         </div>
