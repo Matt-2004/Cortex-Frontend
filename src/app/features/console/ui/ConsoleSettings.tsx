@@ -9,7 +9,7 @@ import { useConsoleDates } from "@/app/features/console/hooks/useConsoleDates";
 import { useConsoleSection } from "@/app/features/console/hooks/useConsoleSection";
 import Link from "next/link";
 import { clsx } from "clsx";
-import { Info, Keyboard, Monitor, Palette, Shield, UserRound } from "lucide-react";
+import { Info, Keyboard, Monitor, Moon, Palette, Shield, Sun, UserRound } from "lucide-react";
 import { version } from "../../../../../package.json";
 import { Container } from "@/app/features/landing/ui/primitives";
 import { consoleProfile, defaults, destinations, parseSettings, useConsoleSettings } from "../hooks/useConsoleSettings";
@@ -77,7 +77,7 @@ function Preferences() {
     );
   }
 
-  function select(key: "size" | "theme" | "locale" | "clock" | "modifier",
+  function select(key: "size" | "locale" | "clock" | "modifier",
     title: string, choices: string[] | Record<string, string>, hint?: string) {
     const options = Array.isArray(choices) ? choices.map((item) => [item, item]) : Object.entries(choices);
     return (
@@ -206,7 +206,29 @@ function Preferences() {
               }, "Example · " + dateTime("2026-11-25T15:30:00"))}
             </>}
             {section === "Appearance" && <>
-              {select("theme", "Theme", ["Light", "Dark"], "Applies to the console and landing page in this browser.")}
+              <Row title="Theme" hint="Applies to the console and landing page in this browser.">
+                <button
+                  type="button"
+                  role="switch"
+                  aria-label="Dark mode"
+                  aria-checked={settings.theme === "Dark"}
+                  onClick={() => update({ theme: settings.theme === "Dark" ? "Light" : "Dark" })}
+                  className="inline-flex h-9 items-center gap-2 rounded-control text-sm focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary-700"
+                >
+                  {settings.theme}
+                  <span className={clsx(
+                    "flex h-6 w-11 items-center rounded-full p-0.5",
+                    settings.theme === "Dark" ? "bg-primary-700" : "bg-brand-ink-subtle",
+                  )}>
+                    <span className={clsx(
+                      "grid size-5 place-items-center rounded-full bg-white text-brand-ink shadow-sm transition-transform",
+                      settings.theme === "Dark" && "translate-x-5",
+                    )}>
+                      {settings.theme === "Dark" ? <Moon aria-hidden size={14} /> : <Sun aria-hidden size={14} />}
+                    </span>
+                  </span>
+                </button>
+              </Row>
               {select("size", "Text size", ["Small", "Default", "Large"])}
               {toggle("compact", "Compact spacing", "Reduce spacing between panels, fields and rows across the console.")}
             </>}
