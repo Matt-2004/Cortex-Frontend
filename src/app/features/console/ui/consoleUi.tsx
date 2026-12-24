@@ -1,6 +1,10 @@
+/**
+ * Shared console components and styles for forms, panels, tables, dialogs and loading states.
+ */
 "use client";
 
 import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { useConsoleDates } from "@/app/features/console/hooks/useConsoleDates";
 import { clsx } from "clsx";
 import {
   AlertTriangle,
@@ -331,7 +335,7 @@ export const Panel = ({
 }) => (
   <div
     className={clsx(
-      "rounded-card border border-brand-ink/10 bg-white",
+      "console-glass-panel rounded-card border border-brand-ink/10 bg-white",
       className,
     )}
   >
@@ -457,7 +461,7 @@ export const SideNote = ({
   return (
     <section
       aria-labelledby={titleId}
-      className="rounded-card border border-brand-ink/10 bg-white px-5 pt-4 pb-2"
+      className="console-glass-panel rounded-card border border-brand-ink/10 bg-white px-5 pt-4 pb-2"
     >
       <div className="flex items-baseline justify-between gap-4">
         <h2
@@ -570,7 +574,7 @@ export const Modal = ({
         // A click on the backdrop lands on the <dialog> element itself.
         if (event.target === ref.current) onClose();
       }}
-      className="m-auto w-[min(100%-2rem,440px)] rounded-card border border-brand-ink/10 bg-white p-0 text-brand-ink shadow-[0_24px_48px_-24px_rgba(18,23,42,0.45)] overscroll-contain backdrop:bg-black/35"
+      className="m-auto w-[min(100%-2rem,440px)] console-glass-panel rounded-card border border-brand-ink/10 bg-white p-0 text-brand-ink shadow-[0_24px_48px_-24px_rgba(18,23,42,0.45)] overscroll-contain backdrop:bg-black/35"
     >
       {open && (
         <div className="p-5">
@@ -600,6 +604,12 @@ export const Modal = ({
     </dialog>
   );
 };
+
+/** Date cells follow the current console preference. */
+export function ConsoleDate({ iso }: { iso: string | null }) {
+  const { formatDate } = useConsoleDates();
+  return <>{formatDate(iso)}</>;
+}
 
 const dateFormat = new Intl.DateTimeFormat(undefined, { dateStyle: "medium" });
 

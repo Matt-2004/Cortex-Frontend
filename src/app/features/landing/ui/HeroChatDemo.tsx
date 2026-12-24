@@ -1,3 +1,4 @@
+/** Demonstrates a customizable website chat in the landing page hero. */
 "use client";
 
 import {
@@ -85,8 +86,8 @@ const THEMES = [
 const THEME_INTERVAL_MS = 3600;
 
 /** Fills that follow the widget colour, and fade when it changes. */
-const accentFill = "bg-[var(--chat-accent)] transition-colors duration-500";
-const accentText = "text-[var(--chat-accent)] transition-colors duration-500";
+const accentFill = "landing-chat-accent bg-[var(--chat-accent)] transition-colors duration-500";
+const accentText = "landing-chat-text text-[var(--chat-accent)] transition-colors duration-500";
 
 /** The example store's own logo. It stands in for the customer's brand mark,
     which the widget shows in its header; "Powered by Cortex" sits at the bottom. */

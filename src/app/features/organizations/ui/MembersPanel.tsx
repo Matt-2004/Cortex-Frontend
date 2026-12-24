@@ -18,6 +18,7 @@ import {
   type OrganizationMember,
   type OrganizationRole,
 } from "../types/organization.types";
+import { consoleProfile, useConsoleSettings } from "@/app/features/console/hooks/useConsoleSettings";
 import { useConsoleUser } from "@/app/features/console/ui/ConsoleShell";
 import {
   Avatar,
@@ -30,7 +31,7 @@ import {
   RoleBadge,
   SearchInput,
   SkeletonRows,
-  formatDate,
+  ConsoleDate,
   inputLook,
   mutedText,
   rowLook,
@@ -67,6 +68,19 @@ const rank = (role: OrganizationRole) =>
 const matchesRole = (role: OrganizationRole, filter: OrganizationRole) =>
   rank(role) === rank(filter);
 
+/** Apply personal display preferences only to the row marked You. */
+export function useMemberProfile() {
+  const user = useConsoleUser();
+  const { settings } = useConsoleSettings();
+  const profile = consoleProfile(user, settings);
+  const isSelf = (member: OrganizationMember) =>
+    member.userId === user.id ||
+    member.email.toLowerCase() === user.email.toLowerCase();
+  const withProfile = (member: OrganizationMember) =>
+    isSelf(member) ? { ...member, ...profile } : member;
+  return { isSelf, withProfile };
+}
+
 export const displayName = (member: OrganizationMember) =>
   member.name.trim() || member.email;
 
@@ -89,7 +103,7 @@ export const MembersPanel = ({
   /** The signed-in user's role here. */
   viewerRole: OrganizationRole;
 }) => {
-  const user = useConsoleUser();
+  const { isSelf, withProfile } = useMemberProfile();
   const manageable = canManage(viewerRole);
 
   const load = useCallback(
@@ -106,6 +120,7 @@ export const MembersPanel = ({
   const visible =
     resource.status === "ready"
       ? resource.data
+          .map(withProfile)
           .filter(
             (member) =>
               (role === null || matchesRole(member.role, role)) &&
@@ -119,10 +134,6 @@ export const MembersPanel = ({
               displayName(a).localeCompare(displayName(b)),
           )
       : [];
-
-  const isSelf = (member: OrganizationMember) =>
-    member.userId === user.id ||
-    member.email.toLowerCase() === user.email.toLowerCase();
 
   const clear = () => {
     setQuery("");
@@ -335,7 +346,7 @@ const MembersTable = ({
                   mutedText,
                 )}
               >
-                {formatDate(member.joinedAt)}
+                <ConsoleDate iso={member.joinedAt} />
               </td>
               <td className={clsx(tdLook, "w-12 pl-0 text-right")}>
                 {/* Pencil: this row opens a page where you can change the

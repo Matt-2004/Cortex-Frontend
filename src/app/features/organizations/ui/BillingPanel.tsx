@@ -3,6 +3,7 @@
  * through Stripe.
  */
 "use client";
+import { useConsoleDates } from "@/app/features/console/hooks/useConsoleDates";
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
@@ -35,7 +36,6 @@ import {
   Spinner,
   buttonPrimary,
   buttonSecondary,
-  formatDate,
   mutedText,
   rowLook,
   tableLook,
@@ -66,7 +66,7 @@ const STATUS_LABELS: Record<SubscriptionStatus, string> = {
 };
 
 /** One sentence on where the subscription stands, in the backend's terms. */
-const statusLine = (subscription: SubscriptionDto): string | null => {
+const statusLine = (subscription: SubscriptionDto, formatDate: (iso: string | null) => string): string | null => {
   const { status, hasPaidAccess, paidThroughUtc, currentPeriodEnd } =
     subscription;
   const until =
@@ -489,7 +489,8 @@ const CurrentPlanDetails = ({
   subscription: SubscriptionDto;
 }) => {
   const { plan, usage, currentPeriodStart, currentPeriodEnd } = subscription;
-  const line = statusLine(subscription);
+  const { formatDate } = useConsoleDates();
+  const line = statusLine(subscription, formatDate);
 
   return (
     <>

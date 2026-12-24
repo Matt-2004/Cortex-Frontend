@@ -1,6 +1,6 @@
 /**
- * The console frame: sidebar, session check and page header; also decides
- * whether the Organizations tab shows.
+ * Checks the session and shares the sidebar, page header and local preferences
+ * across all signed-in console pages.
  */
 "use client";
 
@@ -29,13 +29,13 @@ import {
   Menu,
   MessageSquare,
   Package,
+  Settings,
   SlidersHorizontal,
   X,
   type LucideIcon,
 } from "lucide-react";
 import { authApi } from "@/app/features/auth/api/authApi";
-import { organizationsApi } from "@/app/features/organizations/api/organizationsApi";
-import { canManage } from "@/app/features/organizations/types/organization.types";
+import { OrganizationPicker } from "@/app/features/documents/ui/OrganizationPicker";
 import type { User } from "@/app/features/auth/types/auth-api.types";
 import { Container } from "@/app/features/landing/ui/primitives";
 import { useToast } from "@/app/features/toast/hooks/useToast";
@@ -47,29 +47,12 @@ import {
 import { isAbortError, toApiError } from "@/app/shared/utils/errors/apiError";
 import { Avatar, ErrorState, Skeleton, Spinner, mutedText } from "./consoleUi";
 
+import { consoleProfile, destinations, PreferencesContext, useConsoleSettings, usePreferences } from "../hooks/useConsoleSettings";
+import { ConsoleControls, ConsoleClock } from "./ConsoleControls";
+
 const ConsoleUserContext = createContext<User | null>(null);
 
-/**
- * The signed-in user's standing across all their organizations. It never
- * hides the Organizations tab: a plain member still belongs to theirs.
- * - "manager": owner or admin somewhere.
- * - "none": in no organization yet.
- * - "member-only": only ever a plain member.
- * - "unknown": still loading.
- */
-export type OrganizationAccess = "unknown" | "manager" | "none" | "member-only";
-
-const OrganizationAccessContext = createContext<{
-  access: OrganizationAccess;
-  /** Reads the roles again; resolves once the backend has answered. */
-  refresh: () => Promise<void>;
-}>({ access: "unknown", refresh: async () => {} });
-
-export const useOrganizationAccess = () =>
-  useContext(OrganizationAccessContext);
-
-export const canSeeOrganizations = (access: OrganizationAccess) =>
-  access === "manager" || access === "none";
+export { useOrganizationAccess, canSeeOrganizations, type OrganizationAccess } from "./OrganizationChoice";
 
 /* Earlier versions saved this in the browser. Clear any leftover at logout. */
 const ACCESS_KEY = "cortex.organizationAccess";
@@ -110,9 +93,7 @@ type Session =
 type NavItem = { href: string; label: string; icon: LucideIcon };
 
 /**
- * Sidebar sections: Workspace is what you use day to day; Set up is what you
- * configure once, in the order you'd do it. Organizations matches its
- * detail pages too.
+ * Workspace and Set up stay at the top. The settings gear lives in the account row.
  */
 const NAV: { heading: string; items: NavItem[] }[] = [
   {
@@ -177,6 +158,46 @@ const CurrentNav = ({ onNavigate }: { onNavigate?: () => void }) => (
   <NavList pathname={usePathname()} onNavigate={onNavigate} />
 );
 
+const shortcutPaths = Object.keys(destinations);
+
+function useShortcut(href: string) {
+  const { settings } = useConsoleSettings();
+  const key = settings.keys[shortcutPaths.indexOf(href)];
+  return settings.shortcuts && key ? settings.modifier.replaceAll(" ", "") + "+" + key.toUpperCase() : null;
+}
+
+function AccountSettings({ onNavigate }: { onNavigate: () => void }) {
+  const href = "/console/settings";
+  const active = usePathname() === href;
+  const shortcut = useShortcut(href);
+  return (
+    <Link
+      href={href}
+      onClick={onNavigate}
+      aria-label="Settings"
+      aria-current={active ? "page" : undefined}
+      title={shortcut ? "Settings (" + shortcut + ")" : "Settings"}
+      className={clsx(
+        "inline-flex size-9 shrink-0 items-center justify-center rounded-control transition-colors duration-150",
+        active ? "bg-brand-wash text-primary-700" : "text-brand-ink-muted hover:bg-brand-wash hover:text-brand-ink",
+      )}
+    >
+      <Settings aria-hidden="true" className="size-4" />
+    </Link>
+  );
+}
+
+function ShortcutHint({ href }: { href: string }) {
+  const shortcut = useShortcut(href);
+  if (!shortcut) return null;
+
+  return (
+    <kbd className="ml-auto hidden shrink-0 rounded border border-brand-ink/15 px-1 font-sans text-xs text-brand-ink-muted group-hover/nav:inline group-focus-visible/nav:inline">
+      {shortcut}
+    </kbd>
+  );
+}
+
 const NavList = ({
   pathname,
   onNavigate,
@@ -184,7 +205,7 @@ const NavList = ({
   pathname: string;
   onNavigate?: () => void;
 }) => (
-  <nav aria-label="Console" className="flex flex-col gap-5">
+  <nav aria-label="Console" className="mt-8 mb-2 flex flex-1 flex-col gap-5">
     {NAV.map(({ heading, items }) => (
       <div key={heading}>
         <h2 className="mb-1.5 px-3 text-xs font-medium tracking-[0.06em] text-brand-ink-subtle uppercase">
@@ -196,13 +217,14 @@ const NavList = ({
             return (
               <li key={href}>
                 <Link
+                  aria-label={label}
                   href={href}
                   onClick={onNavigate}
                   aria-current={active ? "page" : undefined}
                   className={clsx(
-                    "flex h-10 items-center gap-3 rounded-control px-3 text-sm transition-colors duration-150",
+                    "group/nav flex h-10 items-center gap-3 rounded-control px-3 text-sm transition-colors duration-150",
                     active
-                      ? "bg-brand-wash font-medium text-primary-800"
+                      ? "bg-brand-wash font-medium text-brand-ink"
                       : "text-brand-ink-muted hover:bg-brand-mist hover:text-brand-ink",
                   )}
                 >
@@ -213,7 +235,8 @@ const NavList = ({
                       active ? "text-primary-700" : "text-brand-ink-subtle",
                     )}
                   />
-                  {label}
+                  <span className="truncate">{label}</span>
+                  <ShortcutHint href={href} />
                 </Link>
               </li>
             );
@@ -236,36 +259,18 @@ export const ConsoleShell = ({ children }: { children: ReactNode }) => {
   const [session, setSession] = useState<Session>({ status: "loading" });
   const [signingOut, setSigningOut] = useState(false);
   const [menuOpen, setMenuOpen] = useState(false);
-  const [access, setAccess] = useState<OrganizationAccess>("unknown");
+  const closeMenu = useCallback(() => setMenuOpen(false), []);
+  const preferences = usePreferences();
+  const { settings, load } = preferences;
   const sessionCheck = useRef<AbortController | null>(null);
-  // Stops a roles request still in flight at logout from re-saving them.
-  const signedOut = useRef(false);
-
-  // If the list can't be read, assume the wider access: the backend still
-  // refuses what isn't allowed.
-  const loadAccess = useCallback(async () => {
-    try {
-      const organizations = await organizationsApi.list();
-      if (signedOut.current) return;
-      const next: OrganizationAccess =
-        organizations.length === 0
-          ? "none"
-          : organizations.some((o) => canManage(o.role))
-            ? "manager"
-            : "member-only";
-      setAccess(next);
-    } catch {
-      setAccess("manager");
-    }
-  }, []);
 
   const loadUser = useCallback(
     async (signal?: AbortSignal) => {
       try {
         const user = await authApi.me(signal);
         if (signal?.aborted) return;
+        load(user.id);
         setSession({ status: "ready", user });
-        void loadAccess();
       } catch (error) {
         if (signal?.aborted || isAbortError(error)) return;
         const apiError = toApiError(error);
@@ -278,7 +283,7 @@ export const ConsoleShell = ({ children }: { children: ReactNode }) => {
         setSession({ status: "error", message: apiError.message });
       }
     },
-    [addToastMessage, router, loadAccess],
+    [addToastMessage, router, load],
   );
 
   // The one session check: a newer run cancels the one before it.
@@ -296,7 +301,6 @@ export const ConsoleShell = ({ children }: { children: ReactNode }) => {
     // any request, so the proxy never sees it. Check the session again.
     const onPageShow = (event: PageTransitionEvent) => {
       if (!event.persisted) return;
-      signedOut.current = false;
       setSigningOut(false);
       setMenuOpen(false);
       setSession({ status: "loading" });
@@ -318,7 +322,6 @@ export const ConsoleShell = ({ children }: { children: ReactNode }) => {
       setSigningOut(false);
       return;
     }
-    signedOut.current = true;
     sessionCheck.current?.abort();
     forgetAccess();
     // Committed before leaving, so a copy of this page kept for Back holds
@@ -329,17 +332,21 @@ export const ConsoleShell = ({ children }: { children: ReactNode }) => {
 
   const user = session.status === "ready" ? session.user : null;
 
+  const profile = user && consoleProfile(user, settings);
   const account = (
-    <div className="flex items-center gap-3 border-t border-brand-ink/10 pt-4">
-      {user ? (
+    <div className="console-account flex items-center gap-1 border-t border-brand-ink/10 pt-4">
+      {user && profile ? (
         <>
-          <Avatar name={user.name || user.email} src={user.avatarUrl} />
-          <div className="min-w-0 flex-1">
-            <p className="truncate text-sm leading-tight font-medium">
-              {user.name}
+          <Avatar name={profile.name} src={profile.avatarUrl} />
+          <div className="ml-1 min-w-0 flex-1">
+            <p title={profile.name} className="truncate text-sm leading-tight font-medium">
+              {profile.name}
             </p>
             <p className={clsx("truncate text-xs", mutedText)}>{user.email}</p>
           </div>
+          <Suspense fallback={<span className="size-9 shrink-0" />}>
+            <AccountSettings onNavigate={closeMenu} />
+          </Suspense>
           <button
             type="button"
             onClick={signOut}
@@ -372,16 +379,19 @@ export const ConsoleShell = ({ children }: { children: ReactNode }) => {
       <div className="px-2">
         <ConsoleBrand />
       </div>
-      <div className="mt-8 flex-1">
-        <SidebarNav onNavigate={onNavigate} />
-      </div>
+      {user && <Suspense fallback={null}><OrganizationPicker /></Suspense>}
+      <SidebarNav onNavigate={onNavigate} />
+      {user && <ConsoleClock />}
       {account}
     </div>
   );
 
   return (
-    <OrganizationAccessContext.Provider value={{ access, refresh: loadAccess }}>
-      <div className="console-theme flex h-dvh flex-col bg-white text-brand-ink lg:flex-row">
+    <OrganizationChoiceProvider key={user?.id} userId={user?.id}>
+      <PreferencesContext.Provider value={preferences}>
+      {user && <Suspense fallback={null}><ConsoleControls key={user.id} id={user.id} onNavigate={closeMenu} /></Suspense>}
+      <div data-theme={settings.theme} data-size={settings.size} data-compact={settings.compact}
+        data-collapse={settings.collapse} className="cortex-theme console-theme flex h-dvh flex-col bg-white text-brand-ink lg:flex-row">
         <a
           href="#console-main"
           className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-[60] focus:rounded-control focus:bg-primary-700 focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
@@ -390,7 +400,7 @@ export const ConsoleShell = ({ children }: { children: ReactNode }) => {
         </a>
 
         {/* Desktop sidebar */}
-        <aside className="hidden w-64 shrink-0 overflow-y-auto border-r border-brand-ink/10 bg-white lg:block">
+        <aside className="console-sidebar hidden w-64 shrink-0 overflow-y-auto border-r border-brand-ink/10 bg-white lg:block">
           {sidebar()}
         </aside>
 
@@ -437,7 +447,7 @@ export const ConsoleShell = ({ children }: { children: ReactNode }) => {
               >
                 <X aria-hidden="true" className="h-4 w-4" />
               </button>
-              {sidebar(() => setMenuOpen(false))}
+              {sidebar(closeMenu)}
             </aside>
           </div>
         )}
@@ -445,15 +455,11 @@ export const ConsoleShell = ({ children }: { children: ReactNode }) => {
         <main
           id="console-main"
           aria-busy={session.status === "loading"}
-          className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-brand-wash"
+          className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-brand-wash [scrollbar-gutter:stable]"
         >
           {session.status !== "error" && (
             <ConsoleUserContext.Provider value={user}>
-              {user ? (
-                <OrganizationChoiceProvider key={user.id} userId={user.id}>
-                  {children}
-                </OrganizationChoiceProvider>
-              ) : children}
+              {children}
             </ConsoleUserContext.Provider>
           )}
 
@@ -471,7 +477,8 @@ export const ConsoleShell = ({ children }: { children: ReactNode }) => {
           )}
         </main>
       </div>
-    </OrganizationAccessContext.Provider>
+      </PreferencesContext.Provider>
+    </OrganizationChoiceProvider>
   );
 };
 
@@ -498,7 +505,7 @@ export const PageHeader = ({
   /** Sits flush with the band's bottom edge (tabs). */
   children?: ReactNode;
 }) => (
-  <div className="border-b border-brand-ink/10 bg-brand-wash">
+  <div className="console-glass-header border-b border-brand-ink/10 bg-brand-wash">
     <Container
       className={clsx(
         "pt-5 sm:pt-6",
@@ -512,7 +519,7 @@ export const PageHeader = ({
         <div className="flex min-w-0 items-center gap-3">
           {media}
           <div className="min-w-0">
-            <h1 className="text-xl leading-tight font-semibold tracking-[-0.01em] break-words sm:text-2xl">
+            <h1 className="font-display text-xl leading-tight font-heading tracking-[-0.022em] break-words sm:text-2xl">
               {title}
             </h1>
             {description && (
@@ -528,7 +535,7 @@ export const PageHeader = ({
           </div>
         </div>
         {actions && (
-          <div className="flex shrink-0 flex-wrap items-center gap-2">
+          <div className="flex min-w-0 max-w-full flex-wrap items-center gap-2 empty:hidden">
             {actions}
           </div>
         )}

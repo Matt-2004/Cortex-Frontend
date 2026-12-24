@@ -2,6 +2,7 @@
  * Layout for the signed-in console: wraps every page in the console shell
  * (sidebar and session check).
  */
+import "./settings.css";
 import type { Metadata } from "next";
 import { plexMono, roboto } from "@/app/features/landing/fonts";
 import { ConsoleShell } from "@/app/features/console/ui/ConsoleShell";

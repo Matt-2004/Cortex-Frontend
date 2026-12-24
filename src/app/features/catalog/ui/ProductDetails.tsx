@@ -1,3 +1,6 @@
+/**
+ * Shows stored product details and live verification results.
+ */
 import { useCallback, useState } from "react";
 import { Radio } from "lucide-react";
 import { useResource } from "@/app/features/console/hooks/useResource";
@@ -10,7 +13,8 @@ import {
 } from "@/app/features/console/ui/consoleUi";
 import { catalogApi } from "../api/catalogApi";
 import type { Product, Verification } from "../types/catalog.types";
-import { attributes, dateTime, inventory, price, productPrice } from "../utils/format";
+import { useConsoleDates } from "@/app/features/console/hooks/useConsoleDates";
+import { attributes, inventory, price, productPrice } from "../utils/format";
 import { FreshnessBadge, FreshnessNote, ProductLinks } from "./CatalogDisplay";
 import { SelectProduct, sameItem, type Choice, type Selection } from "./ProductRows";
 
@@ -183,6 +187,7 @@ export function ProductDetails({
 }
 
 function CheckedItem({ choice, result }: { choice: Choice; result?: Verification }) {
+  const { dateTime } = useConsoleDates();
   const matched = result && sameItem(choice, result);
   const offer = matched && (choice.variantId ? result.variant : result.product);
   const usable = !!offer && !!result.product && result.freshness !== "unavailable";

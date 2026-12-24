@@ -34,7 +34,7 @@ import {
   buttonGhost,
   buttonPrimary,
   buttonSecondary,
-  formatDate,
+  ConsoleDate,
   inputLook,
   mutedText,
   rowLook,
@@ -235,7 +235,7 @@ const PendingInvitations = ({
                     mutedText,
                   )}
                 >
-                  {formatDate(invitation.expiresAt)}
+                  <ConsoleDate iso={invitation.expiresAt} />
                 </td>
                 <td className={clsx(tdLook, "w-24 pr-2 text-right")}>
                   <button

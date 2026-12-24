@@ -1,3 +1,6 @@
+/**
+ * Draws the document illustration used in the knowledge base summary.
+ */
 import { useId } from "react";
 
 /** Layered pages for the knowledge base summary. */

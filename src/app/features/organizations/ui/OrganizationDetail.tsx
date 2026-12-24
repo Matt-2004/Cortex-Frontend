@@ -11,7 +11,7 @@ import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { clsx } from "clsx";
 import { Container } from "@/app/features/landing/ui/primitives";
 import { organizationsApi } from "../api/organizationsApi";
-import { useOpenedOrganization } from "@/app/features/console/ui/OrganizationChoice";
+import { useOpenedOrganization, useOrganizationAccess } from "@/app/features/console/ui/OrganizationChoice";
 import { useResource } from "@/app/features/console/hooks/useResource";
 import { canManage } from "../types/organization.types";
 import { PageHeader, SignedIn } from "@/app/features/console/ui/ConsoleShell";
@@ -48,7 +48,7 @@ export const OrganizationDetail = ({
   organizationId: string;
 }) => (
   <SignedIn fallback={<OrganizationDetailSkeleton />}>
-    <Organization organizationId={organizationId} />
+    <Organization key={organizationId} organizationId={organizationId} />
   </SignedIn>
 );
 
@@ -72,6 +72,7 @@ const Organization = ({ organizationId }: { organizationId: string }) => {
     [organizationId],
   );
   const { resource, reload, retry } = useResource(load);
+  const { refresh } = useOrganizationAccess();
   useOpenedOrganization(resource.status === "ready" ? resource.data.id : undefined);
 
   if (resource.status === "loading") return <OrganizationDetailSkeleton />;
@@ -162,7 +163,7 @@ const Organization = ({ organizationId }: { organizationId: string }) => {
         <div
           role="tablist"
           aria-label="Organization"
-          className="-mx-2 flex gap-0.5"
+          className="-mx-2 flex flex-wrap gap-x-0.5 gap-y-2"
         >
           {tabs.map(({ id, label }) => (
             <button
@@ -217,7 +218,7 @@ const Organization = ({ organizationId }: { organizationId: string }) => {
               key={`${organization.name}|${organization.logoUrl ?? ""}`}
               organization={organization}
               editable={manageable}
-              onSaved={reload}
+              onSaved={() => Promise.all([reload(), refresh()])}
             />
           )}
         </div>

@@ -1,3 +1,6 @@
+/**
+ * Lists catalog sync runs and the results of each import.
+ */
 import { useCallback, useState } from "react";
 import { clsx } from "clsx";
 import { useResource } from "@/app/features/console/hooks/useResource";
@@ -12,7 +15,7 @@ import {
 import { catalogApi } from "../api/catalogApi";
 import type { SyncRun } from "../types/catalog.types";
 import { inProgress } from "../hooks/useCatalogSync";
-import { dateTime } from "../utils/format";
+import { useConsoleDates } from "@/app/features/console/hooks/useConsoleDates";
 import { Pager } from "./CatalogDisplay";
 
 const statusTone: Record<SyncRun["status"], BadgeTone> = {
@@ -35,6 +38,7 @@ export function SyncHistory({ org, version }: { org: string; version: string }) 
 }
 
 function HistoryPage({ org, page, go }: { org: string; page: number; go: (p: number) => void }) {
+  const { dateTime } = useConsoleDates();
   const load = useCallback(
     (signal: AbortSignal) => catalogApi.history(org, page, signal),
     [org, page],

@@ -4,7 +4,7 @@
  */
 "use client";
 
-import { useCallback, useEffect, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { clsx } from "clsx";
@@ -13,7 +13,7 @@ import { Container } from "@/app/features/landing/ui/primitives";
 import { useToast } from "@/app/features/toast/hooks/useToast";
 import { useApiErrorHandler } from "@/app/shared/hooks/useApiErrorHandler";
 import { organizationsApi } from "../api/organizationsApi";
-import { useResource } from "@/app/features/console/hooks/useResource";
+import { useOrganizationChoice } from "@/app/features/console/ui/OrganizationChoice";
 import {
   canManage,
   ORGANIZATION_LIMITS,
@@ -39,7 +39,7 @@ import {
   Spinner,
   buttonPrimary,
   buttonSecondary,
-  formatDate,
+  ConsoleDate,
   inputLook,
   mutedText,
   rowLook,
@@ -99,11 +99,7 @@ const summary = (organizations: Organization[]) => {
 
 const Organizations = () => {
   const [creating, setCreating] = useState(false);
-  const load = useCallback(
-    (signal: AbortSignal) => organizationsApi.list(signal),
-    [],
-  );
-  const { resource, retry } = useResource(load);
+  const { resource, retry } = useOrganizationChoice();
 
   return (
     <>
@@ -353,7 +349,7 @@ const OrganizationsTable = ({ state }: { state: TableState }) => {
                     mutedText,
                   )}
                 >
-                  {formatDate(organization.createdAt)}
+                  <ConsoleDate iso={organization.createdAt} />
                 </td>
                 <td className={clsx(tdLook, "w-10 pl-0")}>
                   {manageable ? (

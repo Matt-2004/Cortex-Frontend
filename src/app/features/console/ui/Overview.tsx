@@ -1,4 +1,9 @@
+/**
+ * Shows the organization dashboard and optional sample analytics.
+ */
 "use client";
+
+import { useConsoleSettings } from "../hooks/useConsoleSettings";
 
 import { useCallback, useSyncExternalStore } from "react";
 import Link from "next/link";
@@ -7,7 +12,6 @@ import { hasTriedChat, subscribeChatTried } from "@/app/features/ai/utils/chatTr
 import { widgetApi } from "@/app/features/chatbot/api/widgetApi";
 import { useOrganizationDocuments } from "@/app/features/documents/hooks/useOrganizationDocuments";
 import { useOrganizationPicker } from "@/app/features/documents/hooks/useOrganizationPicker";
-import { OrganizationPicker } from "@/app/features/documents/ui/OrganizationPicker";
 import { Container } from "@/app/features/landing/ui/primitives";
 import { canManage, type Organization } from "@/app/features/organizations/types/organization.types";
 import { UsageMeter } from "@/app/features/organizations/ui/BillingPanel";
@@ -29,6 +33,7 @@ export const Overview = () => (
 );
 
 const OverviewContent = () => {
+  const { settings } = useConsoleSettings();
   const { resource, selected, select, organizations, retry } = useOrganizationPicker();
 
   return (
@@ -36,7 +41,6 @@ const OverviewContent = () => {
       <PageHeader title="Overview" description={description}>
         {selected && (
           <div className="flex flex-wrap items-center gap-2 pt-3 pb-6">
-            <OrganizationPicker organizations={organizations} selectedId={selected.id} onSelect={select} />
             {canManage(selected.role) && (
               <Link href="/console/knowledge" className={buttonPrimary}>
                 <Plus className="h-4 w-4" aria-hidden="true" /> Add content
@@ -57,6 +61,9 @@ const OverviewContent = () => {
               <p className="mb-4">Create an organization or accept an invitation to get started.</p>
               <Link href="/console/organizations" className={buttonPrimary}>Go to Organizations</Link>
             </Panel>
+          )}
+          {settings.analytics && resource.status === "ready" && (
+            <AnalyticsDemo key={"demo-" + (selected?.id ?? "preview")} organizationId={selected?.id} />
           )}
         </div>
       </Container>
@@ -162,7 +169,6 @@ const Dashboard = ({ organization }: { organization: Organization }) => {
             actions={<Link href="/console/widget" className={textLink}>Edit widget</Link>} />
         </Panel>
       )}
-      <AnalyticsDemo organizationId={id} />
     </>
   );
 };

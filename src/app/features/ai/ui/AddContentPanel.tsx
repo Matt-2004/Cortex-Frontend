@@ -4,6 +4,7 @@
  */
 "use client";
 
+import { useConsoleSection } from "@/app/features/console/hooks/useConsoleSection";
 import { useId, useState, type ReactNode } from "react";
 import { clsx } from "clsx";
 import { Globe, Loader2, Type, UploadCloud } from "lucide-react";
@@ -17,7 +18,7 @@ const errorMessage = (error: unknown) =>
     : "Something went wrong. Please try again.";
 
 const inputClass =
-  "w-full rounded-control border border-brand-ink/15 bg-white px-3 py-2.5 text-sm text-brand-ink placeholder:text-brand-ink-subtle focus:border-primary-700 focus:shadow-[0_0_0_3px_rgba(0,171,143,0.22)] focus:outline-none";
+  "w-full rounded-control border border-brand-ink/15 bg-white px-3 py-2.5 text-sm text-brand-ink placeholder:text-brand-ink-subtle focus:border-primary-700 focus:ring-3 focus:ring-brand-teal/25 focus:outline-none";
 
 const primaryButtonClass =
   "inline-flex items-center justify-center gap-2 rounded-control bg-brand-teal px-4 py-2.5 text-sm font-semibold text-brand-ink transition-colors hover:bg-primary-400 disabled:cursor-not-allowed disabled:opacity-50";
@@ -34,7 +35,7 @@ export const AddContentPanel = ({
   onAdded: () => void;
   uploadTab: ReactNode;
 }) => {
-  const [tab, setTab] = useState<Tab>("upload");
+  const [tab, setTab] = useConsoleSection("/console/knowledge");
   const tabsId = useId();
 
   const tabs: { id: Tab; label: string; icon: typeof UploadCloud }[] = [
@@ -46,7 +47,7 @@ export const AddContentPanel = ({
   return (
     <section
       aria-labelledby={`${tabsId}-heading`}
-      className="rounded-box border border-brand-ink/10 bg-white"
+      className="console-glass-panel rounded-box border border-brand-ink/10 bg-white"
     >
       <div className="border-b border-brand-ink/10 px-5 pt-4">
         <h2 id={`${tabsId}-heading`} className="text-base font-semibold">
@@ -55,7 +56,7 @@ export const AddContentPanel = ({
         <div
           role="tablist"
           aria-label="Content type"
-          className="mt-3 flex gap-1 overflow-x-auto"
+          className="mt-3 flex flex-wrap gap-x-1 gap-y-2"
         >
           {tabs.map(({ id, label, icon: Icon }) => (
             <button
@@ -195,7 +196,7 @@ const UrlTab = ({ onAdded }: { onAdded: () => void }) => {
         role="status"
         className={clsx(
           "text-sm",
-          status?.ok ? "text-primary-700" : "text-[#B42318]",
+          status?.ok ? "text-primary-700" : "text-status-error-text",
         )}
       >
         {status?.text}
@@ -279,7 +280,7 @@ const TextTab = ({ onAdded }: { onAdded: () => void }) => {
           role="status"
           className={clsx(
             "text-sm",
-            status?.ok ? "text-primary-700" : "text-[#B42318]",
+            status?.ok ? "text-primary-700" : "text-status-error-text",
           )}
         >
           {status?.text}

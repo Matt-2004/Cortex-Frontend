@@ -1,6 +1,9 @@
+/**
+ * Displays sample analytics on Overview so users can preview the charts.
+ */
+import { useConsoleDates } from "@/app/features/console/hooks/useConsoleDates";
 import { Badge, Panel, PanelHeader, inputLook } from "./consoleUi";
 
-const days = ["Mon", "Tue", "Wed", "Thu", "Fri", "Sat", "Sun"];
 const samples = [
   {
     daily: [126, 174, 153, 212, 246, 181, 156],
@@ -17,8 +20,11 @@ const samples = [
 ];
 
 // Keep fixtures separate from live usage. Drafts disappear on organization change.
-export const AnalyticsDemo = ({ organizationId }: { organizationId: string }) => {
-  const index = organizationId.charCodeAt(organizationId.length - 1) % samples.length;
+export const AnalyticsDemo = ({ organizationId }: { organizationId?: string }) => {
+  const { weekday } = useConsoleDates();
+  const index = organizationId
+    ? organizationId.charCodeAt(organizationId.length - 1) % samples.length
+    : 0;
   const { daily, missed, topics, gaps } = samples[index];
   const total = daily.reduce((sum, value) => sum + value, 0);
   const rate = ((1 - missed / total) * 100).toFixed(1);
@@ -33,13 +39,13 @@ export const AnalyticsDemo = ({ organizationId }: { organizationId: string }) =>
           <p className="mt-1 text-xs text-brand-ink-muted">
             {total.toLocaleString()} questions · {rate}% answered · {missed} unanswered
           </p>
-          <ol className="mt-4 flex items-end gap-1 text-center text-xs tabular-nums">
+          <ol className="mt-4 flex items-end gap-1 overflow-x-auto text-center text-xs tabular-nums">
             {daily.map((count, i) => (
-              <li className="flex-1" key={days[i]}>
+              <li className="min-w-fit flex-1" key={i}>
                 {count}
                 <div className="mx-auto my-2 w-2/3 max-w-12 rounded-t-control bg-brand-teal"
                   style={{ height: 112 * count / Math.max(...daily) }} />
-                {days[i]}
+                {weekday(i)}
               </li>
             ))}
           </ol>

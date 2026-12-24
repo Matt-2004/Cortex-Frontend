@@ -1,3 +1,6 @@
+/**
+ * Shared catalog labels, product links, mapping feedback and pagination.
+ */
 import { ChevronLeft, ChevronRight, ExternalLink } from "lucide-react";
 import {
   Badge,
@@ -6,7 +9,8 @@ import {
   textLink,
 } from "@/app/features/console/ui/consoleUi";
 import type { Freshness, MappingError, Product } from "../types/catalog.types";
-import { dateTime, externalUrl } from "../utils/format";
+import { useConsoleDates } from "@/app/features/console/hooks/useConsoleDates";
+import { externalUrl } from "../utils/format";
 import { InlineError } from "./FormFields";
 
 const labels: Record<Freshness, [string, BadgeTone]> = {
@@ -22,6 +26,7 @@ export function FreshnessBadge({ value }: { value: Freshness }) {
 }
 
 export function FreshnessNote({ product }: { product: Product }) {
+  const { dateTime } = useConsoleDates();
   if (product.freshness === "unavailable") return <span>Unavailable</span>;
   if (product.freshness === "live") return <span>Verified {dateTime(product.verifiedAt)}</span>;
   return (

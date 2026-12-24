@@ -74,11 +74,12 @@ export const ChatMessage = ({ message }: { message: UiMessage }) => {
     setShowSources(true);
     setCitedSource(n);
     // Wait for the list to render, then bring the cited source into view.
-    requestAnimationFrame(() =>
-      document
-        .getElementById(`${message.id}-source-${n}`)
-        ?.scrollIntoView({ behavior: "smooth", block: "nearest" }),
-    );
+    requestAnimationFrame(() => {
+      const source = document.getElementById(`${message.id}-source-${n}`);
+      if (!source) return;
+      const smooth = window.matchMedia("(prefers-reduced-motion: no-preference)").matches;
+      source.scrollIntoView({ behavior: smooth ? "smooth" : "instant", block: "nearest" });
+    });
   };
 
   if (message.role === "user") {
@@ -141,11 +142,11 @@ export const ChatMessage = ({ message }: { message: UiMessage }) => {
         {message.status === "error" && (
           <p
             role="alert"
-            className="mt-2 flex items-start gap-2 text-[#B42318]"
+            className="mt-2 flex items-start gap-2 text-status-error-text"
           >
             <AlertTriangle
               aria-hidden="true"
-              className="mt-0.5 h-4 w-4 shrink-0 text-[#B42318]"
+              className="mt-0.5 h-4 w-4 shrink-0 text-status-error-text"
             />
             {message.error}
           </p>

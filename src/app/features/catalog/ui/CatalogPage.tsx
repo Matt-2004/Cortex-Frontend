@@ -1,3 +1,6 @@
+/**
+ * Shows catalog products, sync history and connection settings.
+ */
 "use client";
 
 import { useCallback, useEffect, useState, type ReactNode } from "react";
@@ -19,7 +22,7 @@ import {
   textLink,
 } from "@/app/features/console/ui/consoleUi";
 import { useOrganizationPicker } from "@/app/features/documents/hooks/useOrganizationPicker";
-import { OrganizationPicker } from "@/app/features/documents/ui/OrganizationPicker";
+import { useGuardOrganizationSwitch } from "@/app/features/console/ui/OrganizationChoice";
 import {
   canManage,
   type Organization,
@@ -28,7 +31,8 @@ import { useToast } from "@/app/features/toast/hooks/useToast";
 import { catalogApi } from "../api/catalogApi";
 import type { Integration } from "../types/catalog.types";
 import { useCatalogSync } from "../hooks/useCatalogSync";
-import { dateTime } from "../utils/format";
+import { useConsoleSection } from "@/app/features/console/hooks/useConsoleSection";
+import { useConsoleDates } from "@/app/features/console/hooks/useConsoleDates";
 import { CatalogEditor } from "./CatalogEditor";
 import { ConnectionPanel } from "./ConnectionPanel";
 import { ProductBrowser } from "./ProductBrowser";
@@ -57,14 +61,12 @@ export function CatalogPage() {
 }
 
 function Catalog() {
-  const { resource, organizations, selected, select, retry } = useOrganizationPicker();
+  const { resource, selected, retry } = useOrganizationPicker();
   if (selected) {
     return (
       <Workspace
         key={selected.id + selected.role}
         organization={selected}
-        organizations={organizations}
-        select={select}
       />
     );
   }
@@ -98,11 +100,9 @@ function Catalog() {
 
 interface Selection {
   organization: Organization;
-  organizations: Organization[];
-  select: (id: string) => void;
 }
 
-function Workspace({ organization, organizations, select }: Selection) {
+function Workspace({ organization }: Selection) {
   const { id, role, name } = organization;
   const manager = canManage(role);
   const load = useCallback(
@@ -113,17 +113,7 @@ function Workspace({ organization, organizations, select }: Selection) {
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const discard = () => !dirty || window.confirm("Discard unsaved catalog settings?");
-  const picker = organizations.length > 1 && (
-    <fieldset disabled={busy} className="max-w-[calc(100vw-2.5rem)]">
-      <OrganizationPicker
-        organizations={organizations}
-        selectedId={id}
-        onSelect={(next) => {
-          if (discard()) select(next);
-        }}
-      />
-    </fieldset>
-  );
+  useGuardOrganizationSwitch(busy, dirty ? "Discard unsaved catalog settings?" : undefined);
 
   useEffect(() => {
     if (!dirty) return;
@@ -141,7 +131,6 @@ function Workspace({ organization, organizations, select }: Selection) {
         org={id}
         name={name}
         initial={resource.data}
-        picker={picker}
         discard={discard}
         onDirty={setDirty}
         busy={busy}
@@ -155,7 +144,6 @@ function Workspace({ organization, organizations, select }: Selection) {
       <PageHeader
         title={title}
         description={manager ? name : `Browse products synced for ${name}.`}
-        actions={picker}
       />
       <Body>
         {!manager ? (
@@ -178,7 +166,6 @@ interface ManagerProps {
   org: string;
   name: string;
   initial: Integration | null;
-  picker: ReactNode;
   discard: () => boolean;
   onDirty: (dirty: boolean) => void;
   busy: boolean;
@@ -190,7 +177,6 @@ function Manager({
   org,
   name,
   initial,
-  picker,
   discard,
   onDirty,
   busy,
@@ -222,7 +208,6 @@ function Manager({
         <PageHeader
           title={title}
           description={`Configure the product API or JSON feed for ${name}.`}
-          actions={picker}
         />
         <Body>
           <CatalogEditor
@@ -251,7 +236,6 @@ function Manager({
     <Connected
       key={saved.updatedAt}
       integration={saved}
-      picker={picker}
       busy={busy}
       setBusy={setBusy}
       onEdit={() => setEditing(true)}
@@ -265,7 +249,6 @@ const sections = ["Products", "Sync history", "Connection"] as const;
 
 function Connected({
   integration,
-  picker,
   busy,
   setBusy,
   onEdit,
@@ -273,14 +256,14 @@ function Connected({
   reload,
 }: {
   integration: Integration;
-  picker: ReactNode;
   busy: boolean;
   setBusy: (value: boolean) => void;
   onEdit: () => void;
   onChange: (next: Integration | null) => void;
   reload: () => void;
 }) {
-  const [section, setSection] = useState<(typeof sections)[number]>("Products");
+  const [section, setSection] = useConsoleSection("/console/catalog");
+  const { dateTime } = useConsoleDates();
   const sync = useCatalogSync(integration, reload);
   const { state } = sync;
   const run = state?.latest;
@@ -297,7 +280,6 @@ function Connected({
         }
         actions={
           <div className="flex max-w-[calc(100vw-2.5rem)] flex-wrap items-center gap-2 sm:max-w-[calc(100vw-4rem)] lg:max-w-none">
-            {picker}
             {enabled ? (
               <button
                 type="button"

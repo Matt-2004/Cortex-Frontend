@@ -13,7 +13,6 @@ import { Skeleton, buttonSecondary } from "@/app/features/console/ui/consoleUi";
 import { documentsApi } from "@/app/features/documents/api/documentsApi";
 import { useOrganizationPicker } from "@/app/features/documents/hooks/useOrganizationPicker";
 import type { OrganizationDocument } from "@/app/features/documents/types/document.types";
-import { OrganizationPicker } from "@/app/features/documents/ui/OrganizationPicker";
 import { isAbortError } from "@/app/shared/utils/errors/apiError";
 import { AiApiError, streamChat } from "../api/aiApi";
 import { markChatTried } from "../utils/chatTried";
@@ -226,13 +225,6 @@ const OrganizationChat = ({
         }
         actions={
           <>
-            {organizationId && organizations.organizations.length > 1 && (
-              <OrganizationPicker
-                organizations={organizations.organizations}
-                selectedId={organizationId}
-                onSelect={organizations.select}
-              />
-            )}
             <button
               type="button"
               onClick={() => {
@@ -250,7 +242,7 @@ const OrganizationChat = ({
         }
       />
 
-      <div className="relative flex min-h-0 w-full flex-1 flex-col bg-white">
+      <div className="console-chat-surface relative flex min-h-0 w-full flex-1 flex-col bg-white">
         {/* Conversation */}
         <div
           ref={scrollRef}
@@ -364,7 +356,7 @@ const OrganizationChat = ({
         >
           <div
             className={clsx(
-              "flex items-end gap-2 rounded-2xl border bg-white p-2 shadow-[0_3px_16px_rgba(18,23,42,0.07)] transition-shadow",
+              "console-glass-panel flex items-end gap-2 rounded-2xl border bg-white p-2 shadow-[0_3px_16px_rgba(18,23,42,0.07)] transition-shadow",
               "border-brand-ink/20 focus-within:border-primary-700 focus-within:ring-2 focus-within:ring-brand-teal/15",
             )}
           >

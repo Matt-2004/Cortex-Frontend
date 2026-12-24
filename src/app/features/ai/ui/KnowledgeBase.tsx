@@ -19,7 +19,7 @@ import {
   DocumentUploadTab,
   DocumentUploadUnavailable,
 } from "@/app/features/documents/ui/DocumentUploadTab";
-import { OrganizationPicker } from "@/app/features/documents/ui/OrganizationPicker";
+import { useGuardOrganizationSwitch } from "@/app/features/console/ui/OrganizationChoice";
 
 // Web page and Paste text still post to the old AI service, whose list this
 // page no longer shows: the knowledge base is the backend's documents.
@@ -61,6 +61,7 @@ const Knowledge = () => {
   // Uploaded files belong to an organization in the backend.
   const organizations = useOrganizationPicker();
   const [uploading, setUploading] = useState(false);
+  useGuardOrganizationSwitch(uploading);
   const selected = organizations.selected;
 
   return (
@@ -73,16 +74,6 @@ const Knowledge = () => {
             key={selected.id}
             organization={selected}
             onBusyChange={setUploading}
-            picker={
-              organizations.organizations.length > 1 && (
-                <OrganizationPicker
-                  organizations={organizations.organizations}
-                  selectedId={selected.id}
-                  onSelect={organizations.select}
-                  disabled={uploading}
-                />
-              )
-            }
           />
         ) : (
           <AddContentPanel
@@ -117,11 +108,9 @@ const Knowledge = () => {
 const OrganizationFiles = ({
   organization,
   onBusyChange,
-  picker,
 }: {
   organization: Organization;
   onBusyChange: (busy: boolean) => void;
-  picker: React.ReactNode;
 }) => {
   const documents = useOrganizationDocuments(organization);
   return (
@@ -139,7 +128,6 @@ const OrganizationFiles = ({
       <DocumentsPanel
         organization={organization}
         documents={documents}
-        picker={picker}
       />
     </>
   );
