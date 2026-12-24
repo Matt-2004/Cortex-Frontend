@@ -68,10 +68,10 @@ export const GoogleSignInButton = ({
       }}
       className={clsx(
         "group relative flex h-11 w-full items-center justify-center gap-3 rounded-control px-4",
-        "border border-[#DADCE0] bg-white text-sm font-medium text-[#1F1F1F]",
+        "border border-brand-ink/20 bg-white text-sm font-medium text-brand-ink",
         "transition-[background-color,box-shadow] duration-150",
-        "hover:bg-[#F7F8F8] hover:shadow-[0_1px_3px_rgba(0,0,0,0.25)]",
-        "active:bg-[#EEF0F1]",
+        "hover:bg-brand-mist hover:shadow-[0_1px_3px_rgba(0,0,0,0.25)]",
+        "active:bg-brand-wash",
         "focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-brand-teal",
         "disabled:cursor-wait disabled:opacity-80",
       )}

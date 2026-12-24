@@ -1,3 +1,6 @@
+/**
+ * Opens the product catalog at /console/catalog.
+ */
 import type { Metadata } from "next";
 import { CatalogPage } from "@/app/features/catalog/ui/CatalogPage";
 

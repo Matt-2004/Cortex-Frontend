@@ -1,3 +1,4 @@
+/** Displays the registration form and handles sign-up feedback. */
 "use client";
 
 import { useEffect, useRef } from "react";
@@ -216,7 +217,7 @@ const Register = () => {
             <p
               id="policy-error"
               data-slot="error"
-              className="text-xs font-medium text-red-500"
+              className="text-xs font-medium text-status-error-text"
             >
               {termsError}
             </p>

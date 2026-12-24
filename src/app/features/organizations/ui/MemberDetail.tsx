@@ -27,10 +27,9 @@ import {
 import {
   PageHeader,
   SignedIn,
-  useConsoleUser,
   useOrganizationAccess,
 } from "@/app/features/console/ui/ConsoleShell";
-import { displayName } from "./MembersPanel";
+import { displayName, useMemberProfile } from "./MembersPanel";
 import { organizationPath } from "./OrganizationsHome";
 import { OrganizationBreadcrumb } from "./Breadcrumb";
 import {
@@ -50,7 +49,7 @@ import {
   buttonDanger,
   buttonPrimary,
   buttonSecondary,
-  formatDate,
+  ConsoleDate,
   mutedText,
 } from "@/app/features/console/ui/consoleUi";
 
@@ -65,7 +64,11 @@ export const MemberDetail = ({
   memberUserId: string;
 }) => (
   <SignedIn fallback={<MemberDetailSkeleton />}>
-    <Member organizationId={organizationId} memberUserId={memberUserId} />
+    <Member
+      key={`${organizationId}:${memberUserId}`}
+      organizationId={organizationId}
+      memberUserId={memberUserId}
+    />
   </SignedIn>
 );
 
@@ -76,7 +79,7 @@ const Member = ({
   organizationId: string;
   memberUserId: string;
 }) => {
-  const user = useConsoleUser();
+  const { isSelf, withProfile } = useMemberProfile();
 
   // The API has no "get one member" endpoint: read the list and pick them out.
   const load = useCallback(
@@ -133,10 +136,9 @@ const Member = ({
     );
   }
 
-  const { organization, member } = resource.data;
-  const self =
-    member.userId === user.id ||
-    member.email.toLowerCase() === user.email.toLowerCase();
+  const { organization } = resource.data;
+  const member = withProfile(resource.data.member);
+  const self = isSelf(member);
   // Owners edit anyone; admins edit admins and members, never owners.
   const editable = canEditMember(organization.role, member.role);
 
@@ -178,7 +180,7 @@ const Member = ({
               <PanelHeader id="member-details" title="Details" />
               <DetailList>
                 <DetailRow label="Joined">
-                  {formatDate(member.joinedAt)}
+                  <ConsoleDate iso={member.joinedAt} />
                 </DetailRow>
                 <DetailRow label="User ID">
                   <CopyValue value={member.userId} label="user ID" />

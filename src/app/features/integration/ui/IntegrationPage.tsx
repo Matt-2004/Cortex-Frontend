@@ -1,3 +1,4 @@
+/** Shows installation instructions for the organization selected in the sidebar. */
 "use client";
 
 import { useCallback, type ReactNode } from "react";
@@ -11,7 +12,6 @@ import {
   buttonSecondary,
 } from "@/app/features/console/ui/consoleUi";
 import { useOrganizationPicker } from "@/app/features/documents/hooks/useOrganizationPicker";
-import { OrganizationPicker } from "@/app/features/documents/ui/OrganizationPicker";
 import type { Organization } from "@/app/features/organizations/types/organization.types";
 import { useResource } from "@/app/features/console/hooks/useResource";
 import { canManage } from "@/app/features/organizations/types/organization.types";
@@ -66,7 +66,7 @@ const Body = ({ children }: { children: ReactNode }) => (
 
 const Integration = () => {
   // The same organization choice as the Knowledge base page.
-  const { resource, organizations, selected, select, retry } =
+  const { resource, selected, retry } =
     useOrganizationPicker();
 
   return (
@@ -74,16 +74,6 @@ const Integration = () => {
       <PageHeader
         title={TITLE}
         description={DESCRIPTION}
-        actions={
-          selected &&
-          organizations.length > 1 && (
-            <OrganizationPicker
-              organizations={organizations}
-              selectedId={selected.id}
-              onSelect={select}
-            />
-          )
-        }
       />
       <Body>
         {resource.status === "loading" ? (

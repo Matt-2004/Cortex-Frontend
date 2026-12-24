@@ -1,12 +1,7 @@
+/**
+ * Formats catalog prices, stock, attributes and product links.
+ */
 import type { Attributes, Offer, Product } from "../types/catalog.types";
-
-export function dateTime(iso: string | null, fallback = "—") {
-  if (!iso) return fallback;
-  const date = new Date(iso);
-  return Number.isNaN(date.getTime())
-    ? fallback
-    : date.toLocaleString(undefined, { dateStyle: "medium", timeStyle: "medium" });
-}
 
 export function price(offer: Offer) {
   if (offer.price == null || !offer.currency) return "—";

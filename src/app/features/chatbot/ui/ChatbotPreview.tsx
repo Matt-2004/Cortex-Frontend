@@ -5,6 +5,7 @@
  */
 "use client";
 
+import { useConsoleSection } from "@/app/features/console/hooks/useConsoleSection";
 import { useState, type ReactNode } from "react";
 import { clsx } from "clsx";
 import { Monitor, RotateCcw, Smartphone, type LucideIcon } from "lucide-react";
@@ -31,7 +32,7 @@ const Block = ({ className }: { className?: string }) => (
 );
 
 export const ChatbotPreview = ({ look }: { look: WidgetLook }) => {
-  const [device, setDevice] = useState<Device>("desktop");
+  const [device, setDevice] = useConsoleSection("/console/widget");
   const [open, setOpen] = useState(true);
   // Bumped by "Restart chat" to remount the widget with an empty chat.
   const [run, setRun] = useState(0);

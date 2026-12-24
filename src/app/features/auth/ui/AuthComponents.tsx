@@ -1,3 +1,4 @@
+/** Shared authentication layout, form styles, feedback and password requirements. */
 "use client";
 
 import { ReactNode } from "react";
@@ -181,16 +182,16 @@ export const authFormClassName = clsx(
   "[&_input:focus]:!shadow-[0_0_0_3px_rgba(0,171,143,0.22)]",
   "[&_input~button_svg]:!text-brand-ink-subtle [&_input~button:hover_svg]:!text-brand-ink",
   // Error state (set by <Input> via data-invalid / aria-invalid)
-  "[&_[data-invalid]>label]:!text-[#B42318]",
+  "[&_[data-invalid]>label]:!text-status-error-text",
   "[&_input[aria-invalid=true]]:!border-status-error",
   "[&_input[aria-invalid=true]:focus]:!shadow-[0_0_0_3px_rgba(217,45,32,0.18)]",
-  "[&_[data-slot=error]]:!text-[#B42318]",
+  "[&_[data-slot=error]]:!text-status-error-text",
 );
 
 /** Primary action: teal with navy text, the same button as the landing page. */
 export const authPrimaryButtonClassName =
   // Indeterminate sweep while loading (see .auth-btn in globals.css)
-  "auth-btn relative h-12 overflow-hidden !rounded-control !bg-brand-teal !text-[15px] !font-semibold !text-brand-ink !shadow-none !transition-colors !duration-150 hover:!bg-primary-400 active:!bg-primary-500 disabled:!opacity-60";
+  "auth-btn relative h-12 overflow-hidden !rounded-control !bg-brand-teal !text-[15px] !font-semibold !text-[color:var(--theme-on-accent,var(--brand-ink))] !shadow-none !transition-colors !duration-150 hover:!bg-primary-400 active:!bg-primary-500 disabled:!opacity-60";
 
 export const authCheckboxClassName =
   "h-4 w-4 rounded-badge border-brand-ink/30 bg-white accent-primary-700 focus:ring-brand-teal focus:ring-offset-0";
@@ -246,7 +247,7 @@ export const AuthAlert = ({
     className={clsx(
       "rounded-control border px-4 py-3 text-sm",
       tone === "error"
-        ? "border-status-error/30 bg-[#FEF3F2] text-[#912018]"
+        ? "border-status-error/30 bg-status-error-bg text-status-error-text"
         : "border-primary-700/25 bg-primary-50 text-brand-ink",
     )}
   >
@@ -266,7 +267,7 @@ export const FormContainer = ({ children }: { children: ReactNode }) => {
 };
 
 export const AuthPageContent = ({ children }: { children: ReactNode }) => {
-  return <p className="mb-6 text-center text-sm text-gray-600">{children}</p>;
+  return <p className="mb-6 text-center text-sm text-brand-ink-muted">{children}</p>;
 };
 
 /**
@@ -285,7 +286,7 @@ export const PasswordRequirements = ({ password }: { password: string }) => (
             "flex items-center gap-1.5 transition-colors",
             met
               ? "text-brand-ink"
-              : "text-brand-ink-subtle group-data-[touched]/field:text-[#B42318] group-data-[invalid]/field:text-[#B42318]",
+              : "text-brand-ink-subtle group-data-[touched]/field:text-status-error-text group-data-[invalid]/field:text-status-error-text",
           )}
         >
           {met ? (

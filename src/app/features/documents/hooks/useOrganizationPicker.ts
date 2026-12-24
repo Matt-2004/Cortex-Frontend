@@ -1,12 +1,10 @@
 /**
- * Hook behind the organization picker: loads the user's organizations and
+ * Hook behind the organization picker: reads the console's memberships and
  * resolves the shared console choice against current memberships.
  */
 "use client";
 
-import { useCallback, useEffect } from "react";
-import { useResource } from "@/app/features/console/hooks/useResource";
-import { organizationsApi } from "@/app/features/organizations/api/organizationsApi";
+import { useEffect } from "react";
 import {
   canManage,
   type Organization,
@@ -14,12 +12,7 @@ import {
 import { useOrganizationChoice } from "@/app/features/console/ui/OrganizationChoice";
 
 export function useOrganizationPicker() {
-  const load = useCallback(
-    (signal: AbortSignal) => organizationsApi.list(signal),
-    [],
-  );
-  const { resource, retry } = useResource(load);
-  const { chosenId, select } = useOrganizationChoice();
+  const { resource, retry, chosenId, select } = useOrganizationChoice();
 
   const organizations: Organization[] =
     resource.status === "ready"

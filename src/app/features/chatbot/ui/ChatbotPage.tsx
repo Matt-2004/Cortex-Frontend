@@ -23,7 +23,7 @@ import {
   inputLook,
 } from "@/app/features/console/ui/consoleUi";
 import { useOrganizationPicker } from "@/app/features/documents/hooks/useOrganizationPicker";
-import { OrganizationPicker } from "@/app/features/documents/ui/OrganizationPicker";
+import { useGuardOrganizationSwitch } from "@/app/features/console/ui/OrganizationChoice";
 import {
   canManage,
   type Organization,
@@ -89,7 +89,7 @@ export const ChatbotPage = () => (
 
 const Chatbot = () => {
   // The same organization choice as the Knowledge base and Integration pages.
-  const { resource, organizations, selected, select, retry } =
+  const { resource, selected, retry } =
     useOrganizationPicker();
 
   if (resource.status === "ready" && selected) {
@@ -98,8 +98,6 @@ const Chatbot = () => {
       <OrganizationWidget
         key={selected.id}
         organization={selected}
-        organizations={organizations}
-        onSelect={select}
       />
     );
   }
@@ -163,12 +161,10 @@ const toLook = (
 
 type OrganizationSelection = {
   organization: Organization;
-  organizations: Organization[];
-  onSelect: (organizationId: string) => void;
 };
 
 const OrganizationWidget = (selection: OrganizationSelection) => {
-  const { organization, organizations, onSelect } = selection;
+  const { organization } = selection;
   const editable = canManage(organization.role);
   const loadWidget = useCallback(
     (signal: AbortSignal) =>
@@ -186,15 +182,6 @@ const OrganizationWidget = (selection: OrganizationSelection) => {
       <PageHeader
         title={TITLE}
         description={DESCRIPTION}
-        actions={
-          organizations.length > 1 && (
-            <OrganizationPicker
-              organizations={organizations}
-              selectedId={organization.id}
-              onSelect={onSelect}
-            />
-          )
-        }
       />
       <Body>
         {!editable ? (
@@ -215,8 +202,6 @@ const OrganizationWidget = (selection: OrganizationSelection) => {
 
 const OrganizationChatbot = ({
   organization,
-  organizations,
-  onSelect,
   initialWidget,
 }: OrganizationSelection & { initialWidget: Widget | null }) => {
   const { addToastMessage } = useToast();
@@ -231,15 +216,7 @@ const OrganizationChatbot = ({
   const invalid = hasWidgetErrors(errors);
   const look = toLook(draft, saved, organization.name);
 
-  const switchOrganization = (organizationId: string) => {
-    if (
-      dirty &&
-      !window.confirm("Switch organization? Your unsaved changes will be lost.")
-    ) {
-      return;
-    }
-    onSelect(organizationId);
-  };
+  useGuardOrganizationSwitch(publishing, dirty ? "Switch organization? Your unsaved changes will be lost." : undefined);
 
   const onPublish = async () => {
     if (invalid || !dirty || publishing) return;
@@ -262,19 +239,7 @@ const OrganizationChatbot = ({
         title={TITLE}
         description={DESCRIPTION}
         actions={
-          // PageHeader's action row doesn't shrink, so four controls would
-          // run off a phone screen: cap this group at the content width
-          // (viewport minus Container padding; the sidebar joins at lg) so
-          // it wraps instead.
           <div className="flex max-w-[calc(100vw-2.5rem)] flex-wrap items-center gap-2 sm:max-w-[calc(100vw-4rem)] lg:max-w-none">
-            {organizations.length > 1 && (
-              <OrganizationPicker
-                organizations={organizations}
-                selectedId={organization.id}
-                onSelect={switchOrganization}
-                disabled={publishing}
-              />
-            )}
             {dirty ? (
               <Badge tone="warning">Unsaved changes</Badge>
             ) : exists ? (

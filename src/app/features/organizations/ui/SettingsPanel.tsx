@@ -24,7 +24,7 @@ import {
   Spinner,
   buttonPrimary,
   buttonSecondary,
-  formatDate,
+  ConsoleDate,
   inputLook,
   mutedText,
 } from "@/app/features/console/ui/consoleUi";
@@ -221,7 +221,7 @@ export const SettingsPanel = ({
               <span translate="no">{organization.slug}</span>
             </DetailRow>
             <DetailRow label="Created">
-              {formatDate(organization.createdAt)}
+              <ConsoleDate iso={organization.createdAt} />
             </DetailRow>
           </DetailList>
         </section>

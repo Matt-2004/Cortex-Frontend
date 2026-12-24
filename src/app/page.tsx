@@ -1,3 +1,5 @@
+/** Assembles the public Cortex landing page inside the shared light or dark theme. */
+import { PublicTheme } from "./features/PublicTheme";
 import type { Metadata } from "next";
 import { plexMono, roboto } from "./features/landing/fonts";
 import { Hero } from "./features/landing/ui/Hero";
@@ -28,8 +30,8 @@ export const metadata: Metadata = {
    The FAQ is the exception to the layout: full width, no frame. */
 export default function HomePage() {
   return (
-    <div
-      className={`${roboto.variable} ${plexMono.variable} bg-white text-brand-ink`}
+    <PublicTheme
+      className={`${roboto.variable} ${plexMono.variable} landing-theme`}
     >
       <a
         href="#main"
@@ -51,6 +53,6 @@ export default function HomePage() {
         <GetStarted />
       </main>
       <SiteFooter />
-    </div>
+    </PublicTheme>
   );
 }

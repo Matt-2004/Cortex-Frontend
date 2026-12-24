@@ -1,0 +1,90 @@
+/** Keeps the landing page palette in light mode and adapts shared surfaces for dark mode. */
+.cortex-theme[data-theme="Light"] { color-scheme: light; }
+.cortex-theme[data-theme="Dark"] { color-scheme: dark; }
+
+.cortex-theme[data-theme="Dark"] {
+  --brand-teal: #60dec9;
+  --main-color: var(--brand-teal);
+  --main-color-700: var(--brand-teal);
+  --main-color-800: #97f0df;
+  --main-color-400: #97f0df;
+  --main-color-500: #48cbb4;
+  --theme-surface: #1b2636;
+  --theme-on-accent: #101927;
+  --main-color-50: color-mix(in srgb, var(--brand-teal) 5%, var(--theme-surface));
+  --main-color-100: color-mix(in srgb, var(--brand-teal) 10%, var(--theme-surface));
+  --main-color-200: color-mix(in srgb, var(--brand-teal) 15%, var(--theme-surface));
+  accent-color: var(--brand-teal);
+}
+
+.cortex-theme[data-theme="Dark"] .bg-brand-teal.text-brand-ink {
+  color: var(--theme-on-accent);
+}
+.cortex-theme[data-theme="Dark"] :is(.bg-primary-700, .focus\:bg-primary-700) {
+  --color-white: var(--theme-on-accent);
+}
+.cortex-theme[data-theme="Dark"] nav[aria-label="Settings"] [aria-current="page"].rounded-control {
+  background-color: var(--main-color-100);
+  color: var(--main-color-800);
+}
+.cortex-theme[data-theme="Dark"] ::selection {
+  background-color: var(--main-color-700);
+  color: var(--theme-on-accent);
+}
+
+.cortex-theme[data-theme="Dark"] img[src="/brand/cortex-cx-mark.svg"] {
+  content: url("/brand/cortex-cx-mark-on-dark.svg");
+}
+
+/* Tailwind utilities read these variables at the point of use. Keeping the
+   surface colour here lets hover, selected and disabled states still win. */
+.cortex-theme[data-theme="Dark"] {
+  --brand-ink: #f2f6fa;
+  --brand-ink-muted: #c0ccda;
+  --brand-ink-subtle: #b0bfd1;
+  --brand-ink-faint: #a4b5ca;
+  --brand-mist: #29374a;
+  --brand-wash: #111926;
+  --color-white: var(--theme-surface);
+
+  --status-success-bg: #10382f;
+  --status-success-border: #378673;
+  --status-success: #60dcaf;
+  --status-success-text: #9bf3ce;
+  --status-error-bg: #48242e;
+  --status-error-border: #b45968;
+  --status-error: #ff958d;
+  --status-error-text: #ffb6af;
+  --status-warning-bg: #44321a;
+  --status-warning-border: #a47d3e;
+  --status-warning: #ffbf63;
+  --status-warning-text: #ffdb90;
+  --status-info-bg: #173554;
+  --status-info-border: #497eb2;
+  --status-info: #83c1ff;
+  --status-info-text: #b7dbff;
+}
+
+.cortex-theme[data-theme="Dark"] :is(input, select, textarea, button).border-brand-ink\/15:not(:focus, [aria-invalid="true"]) {
+  border-color: #8295ae;
+}
+
+/* Keep the closing band and the demo chat on their original saturated backgrounds. */
+.landing-theme[data-theme="Dark"] section.bg-primary-700 {
+  --color-white: #fff;
+  --main-color-100: #c2ede5;
+  background-color: #005c4f;
+}
+.landing-theme[data-theme="Dark"] section.bg-primary-700 .bg-white {
+  color: #12172a;
+  --color-primary-50: #e6f7f4;
+}
+.landing-theme[data-theme="Dark"] .landing-chat-accent {
+  --color-white: #fff;
+}
+.landing-theme[data-theme="Dark"] .landing-chat-text {
+  color: color-mix(in srgb, var(--chat-accent) 38%, white);
+}
+.landing-theme[data-theme="Dark"] {
+  --brand-pen: #ff958d;
+}

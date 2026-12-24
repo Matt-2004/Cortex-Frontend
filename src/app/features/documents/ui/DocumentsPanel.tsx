@@ -3,7 +3,7 @@
  */
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useState } from "react";
 import { clsx } from "clsx";
 import { Download, RefreshCw, Trash2 } from "lucide-react";
 import { useToast } from "@/app/features/toast/hooks/useToast";
@@ -23,7 +23,7 @@ import {
   buttonDanger,
   buttonGhost,
   buttonSecondary,
-  formatDate,
+  ConsoleDate,
   mutedText,
   rowLook,
   tableLook,
@@ -49,7 +49,7 @@ const DOCUMENT_COLUMNS = [
   "",
   "hidden w-24 sm:table-cell",
   "hidden w-24 sm:table-cell",
-  "w-32",
+  "hidden w-32 sm:table-cell",
   "hidden w-32 md:table-cell",
   "w-28",
 ];
@@ -63,12 +63,9 @@ const DOCUMENT_COLUMNS = [
 export const DocumentsPanel = ({
   organization,
   documents,
-  picker,
 }: {
   organization: Organization;
   documents: OrganizationDocuments;
-  /** The organization picker, shown in the header. */
-  picker?: ReactNode;
 }) => {
   const organizationId = organization.id;
   const manageable = canManage(organization.role);
@@ -143,7 +140,6 @@ export const DocumentsPanel = ({
             }
             actions={
               <>
-                {picker}
                 <button
                   type="button"
                   onClick={refreshByHand}
@@ -178,7 +174,7 @@ export const DocumentsPanel = ({
                 >
                   Size
                 </th>
-                <th scope="col" className={clsx(thLook, "w-32")}>
+                <th scope="col" className={clsx(thLook, "hidden w-32 sm:table-cell")}>
                   Status
                 </th>
                 <th
@@ -280,6 +276,9 @@ const DocumentRow = ({
         <p className={clsx("truncate text-xs sm:hidden", mutedText)}>
           {type} · {size}
         </p>
+        <div className="mt-1 sm:hidden">
+          <DocumentStatusBadge status={document.status} />
+        </div>
         {document.status === "Failed" && document.error && (
           <p
             className="truncate text-xs text-status-error-text"
@@ -301,7 +300,7 @@ const DocumentRow = ({
       >
         {size}
       </td>
-      <td className={tdLook}>
+      <td className={clsx(tdLook, "hidden sm:table-cell")}>
         <DocumentStatusBadge status={document.status} />
       </td>
       <td
@@ -311,7 +310,7 @@ const DocumentRow = ({
           mutedText,
         )}
       >
-        {formatDate(document.createdAt)}
+        <ConsoleDate iso={document.createdAt} />
       </td>
       <td className={clsx(tdLook, "pr-2")}>
         <div className="flex justify-end gap-0.5">

@@ -1,3 +1,6 @@
+/**
+ * Shows sample catalog products, mapping issues and the raw import response.
+ */
 import { FileJson, ShieldCheck, CheckCircle2 } from "lucide-react";
 import { Badge, Panel, PanelHeader, Notice } from "@/app/features/console/ui/consoleUi";
 import type { ConnectionTest, Preview, Product } from "../types/catalog.types";
@@ -104,7 +107,7 @@ export function SamplePanel({
           </p>
         </div>
         <pre
-          className="max-h-80 overflow-auto bg-brand-ink px-4 py-3 font-receipt text-xs leading-5 text-white"
+          className="max-h-80 overflow-auto bg-[#12172a] px-4 py-3 font-receipt text-xs leading-5 text-[#f2f6fa]"
           tabIndex={0}
           aria-label="Masked response sample"
         >
