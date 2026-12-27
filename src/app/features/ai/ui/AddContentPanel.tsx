@@ -1,21 +1,28 @@
 /**
- * Knowledge base panel for adding content: upload files, add a web page, or
- * paste text.
+ * Knowledge base panel for adding content: upload files, crawl a website, or
+ * paste text. Syncs the active tab with `?tab=url` via `useConsoleSection`.
  */
 "use client";
 
-import { useConsoleSection } from "@/app/features/console/hooks/useConsoleSection";
 import { useId, useState, type ReactNode } from "react";
 import { clsx } from "clsx";
-import { Globe, Loader2, Type, UploadCloud } from "lucide-react";
-import { addText, addUrl, AiApiError } from "../api/aiApi";
+import { AlertTriangle, Globe, Loader2, Type, UploadCloud } from "lucide-react";
+import { useConsoleSection } from "@/app/features/console/hooks/useConsoleSection";
+import { ApiError } from "@/app/shared/utils/errors/apiError";
+import { addText, AiApiError } from "../api/aiApi";
+import type { StartWebsiteCrawlResponse } from "../types/websiteHistory.types";
 
-type Tab = "upload" | "url" | "text";
+export type ContentTab = "upload" | "url" | "text";
 
-const errorMessage = (error: unknown) =>
-  error instanceof AiApiError
-    ? error.message
-    : "Something went wrong. Please try again.";
+const errorMessage = (error: unknown) => {
+  if (error instanceof ApiError || error instanceof AiApiError) {
+    if (error.status === 403) return `Blocked URL: ${error.message}`;
+    if (error.status === 422) return `Invalid URL: ${error.message}`;
+    return error.message;
+  }
+  if (error instanceof Error && error.message) return error.message;
+  return "Something went wrong. Please try again.";
+};
 
 const inputClass =
   "w-full rounded-control border border-brand-ink/15 bg-white px-3 py-2.5 text-sm text-brand-ink placeholder:text-brand-ink-subtle focus:border-primary-700 focus:ring-3 focus:ring-brand-teal/25 focus:outline-none";
@@ -25,22 +32,32 @@ const primaryButtonClass =
 
 /**
  * Upload files goes to the Cortex backend (documents of an organization) and
- * comes in as `uploadTab`; Web page and Paste text still go to the AI service.
+ * comes in as `uploadTab`; Website submits full-site crawls into the
+ * organization's crawled-websites history; Paste text goes to the AI service.
  */
 export const AddContentPanel = ({
   onAdded,
   uploadTab,
+  activeTab,
+  onTabChange,
+  onStartCrawl,
 }: {
-  /** After a web page or text was added to the AI service. */
+  /** After text was added to the AI service. */
   onAdded: () => void;
   uploadTab: ReactNode;
+  activeTab?: ContentTab;
+  onTabChange?: (next: ContentTab) => void;
+  /** Starts an organization-scoped website crawl (HTTP 202) and tracks it in history. */
+  onStartCrawl?: (url: string) => Promise<StartWebsiteCrawlResponse>;
 }) => {
-  const [tab, setTab] = useConsoleSection("/console/knowledge");
+  const [sectionTab, setSectionTab] = useConsoleSection("/console/knowledge");
+  const tab = activeTab ?? sectionTab;
+  const setTab = onTabChange ?? setSectionTab;
   const tabsId = useId();
 
-  const tabs: { id: Tab; label: string; icon: typeof UploadCloud }[] = [
+  const tabs: { id: ContentTab; label: string; icon: typeof UploadCloud }[] = [
     { id: "upload", label: "Upload files", icon: UploadCloud },
-    { id: "url", label: "Web page", icon: Globe },
+    { id: "url", label: "Website", icon: Globe },
     { id: "text", label: "Paste text", icon: Type },
   ];
 
@@ -94,7 +111,7 @@ export const AddContentPanel = ({
       </div>
 
       {/* Hidden, not unmounted, on the other tabs: unmounting would cancel
-          the uploads in progress. */}
+          uploads in progress. */}
       <div
         role="tabpanel"
         id={`${tabsId}-panel-upload`}
@@ -104,62 +121,77 @@ export const AddContentPanel = ({
       >
         {uploadTab}
       </div>
-      {tab !== "upload" && (
+      <div
+        role="tabpanel"
+        id={`${tabsId}-panel-url`}
+        aria-labelledby={`${tabsId}-tab-url`}
+        hidden={tab !== "url"}
+        className="p-5"
+      >
+        <WebsiteCrawlTab onStartCrawl={onStartCrawl} />
+      </div>
+      {tab === "text" && (
         <div
           role="tabpanel"
-          id={`${tabsId}-panel-${tab}`}
-          aria-labelledby={`${tabsId}-tab-${tab}`}
+          id={`${tabsId}-panel-text`}
+          aria-labelledby={`${tabsId}-tab-text`}
           className="p-5"
         >
-          {tab === "url" && <UrlTab onAdded={onAdded} />}
-          {tab === "text" && <TextTab onAdded={onAdded} />}
+          <TextTab onAdded={onAdded} />
         </div>
       )}
     </section>
   );
 };
 
-// ── URL ──────────────────────────────────────────────────────────────
+// ── Website crawl submission ─────────────────────────────────────────
 
-const UrlTab = ({ onAdded }: { onAdded: () => void }) => {
+const WebsiteCrawlTab = ({
+  onStartCrawl,
+}: {
+  onStartCrawl?: (url: string) => Promise<StartWebsiteCrawlResponse>;
+}) => {
   const [url, setUrl] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [status, setStatus] = useState<{ ok: boolean; text: string } | null>(
-    null,
-  );
+  const [submitting, setSubmitting] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [notice, setNotice] = useState<string | null>(null);
   const id = useId();
 
   const submit = async (e: React.FormEvent) => {
     e.preventDefault();
     const value = url.trim();
     if (!/^https?:\/\/\S+\.\S+/i.test(value)) {
-      setStatus({
-        ok: false,
-        text: "Enter a full web address starting with https://",
-      });
+      setError("Enter a valid website URL starting with https://");
+      setNotice(null);
       return;
     }
-    setBusy(true);
-    setStatus(null);
+    if (!onStartCrawl) {
+      setError("Choose an organization before crawling a website.");
+      setNotice(null);
+      return;
+    }
+
+    setSubmitting(true);
+    setError(null);
+    setNotice(null);
+
     try {
-      const res = await addUrl(value);
-      setStatus({
-        ok: true,
-        text: `Added “${res.title}” (${res.chunks} chunk${res.chunks === 1 ? "" : "s"}).`,
-      });
+      const accepted = await onStartCrawl(value);
       setUrl("");
-      onAdded();
-    } catch (error) {
-      setStatus({ ok: false, text: errorMessage(error) });
+      setNotice(
+        `Crawl started for ${accepted.website_id}. Track live indexing progress in Crawled websites below.`,
+      );
+    } catch (err) {
+      setError(errorMessage(err));
     } finally {
-      setBusy(false);
+      setSubmitting(false);
     }
   };
 
   return (
     <form onSubmit={submit} noValidate className="flex flex-col gap-3">
-      <label htmlFor={id} className="text-sm font-medium text-brand-ink-muted">
-        Page address
+      <label htmlFor={id} className="text-sm font-medium text-brand-ink">
+        Your website URL
       </label>
       <div className="flex flex-col gap-2 sm:flex-row">
         <input
@@ -168,39 +200,50 @@ const UrlTab = ({ onAdded }: { onAdded: () => void }) => {
           inputMode="url"
           autoComplete="url"
           spellCheck={false}
-          placeholder="https://your-site.com/returns-policy"
+          placeholder="https://yourwebsite.com"
           value={url}
           onChange={(e) => setUrl(e.target.value)}
-          aria-invalid={status && !status.ok ? true : undefined}
-          aria-describedby={`${id}-status ${id}-hint`}
+          disabled={submitting || !onStartCrawl}
+          aria-invalid={error ? true : undefined}
+          aria-describedby={`${id}-hint`}
           className={inputClass}
         />
         <button
           type="submit"
-          disabled={busy || !url.trim()}
-          className={clsx(primaryButtonClass, "sm:w-36")}
+          disabled={submitting || !url.trim() || !onStartCrawl}
+          className={clsx(primaryButtonClass, "shrink-0 sm:w-40")}
         >
-          {busy ? (
+          {submitting ? (
             <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
           ) : (
             <Globe aria-hidden="true" className="h-4 w-4" />
           )}
-          {busy ? "Fetching…" : "Add page"}
+          {submitting ? "Starting…" : "Crawl website"}
         </button>
       </div>
       <p id={`${id}-hint`} className="text-xs text-brand-ink-subtle">
-        One public page at a time (e.g. your FAQ, shipping or refund policy).
+        Enter your site&rsquo;s root URL. Cortex will discover pages, extract
+        policies and products, and index them automatically.
       </p>
-      <p
-        id={`${id}-status`}
-        role="status"
-        className={clsx(
-          "text-sm",
-          status?.ok ? "text-primary-700" : "text-status-error-text",
-        )}
-      >
-        {status?.text}
-      </p>
+
+      {error && (
+        <div
+          role="alert"
+          className="flex items-start gap-2 rounded-box border border-status-error-border bg-status-error-bg px-3.5 py-2.5 text-sm text-status-error-text"
+        >
+          <AlertTriangle
+            aria-hidden="true"
+            className="mt-0.5 h-4 w-4 shrink-0 text-status-error"
+          />
+          <span>{error}</span>
+        </div>
+      )}
+
+      {notice && (
+        <p role="status" className="text-sm text-primary-700">
+          {notice}
+        </p>
+      )}
     </form>
   );
 };

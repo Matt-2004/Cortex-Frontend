@@ -1,4 +1,8 @@
-import { apiRequest, refreshSession } from "@/app/shared/utils/API/apiClient";
+import {
+  apiRequest,
+  refreshSession,
+  resetSessionState,
+} from "@/app/shared/utils/API/apiClient";
 import type {
   AuthSession,
   GoogleSessionRequest,
@@ -45,18 +49,29 @@ export const authApi = {
     apiRequest<User>("/api/auth/register", { body }),
 
   /** 200 → AuthSession. 400 | 401 bad credentials | 403 email not verified */
-  login: (body: LoginRequest) =>
-    apiRequest<AuthSession>("/api/auth/login", { body }),
+  login: async (body: LoginRequest) => {
+    const session = await apiRequest<AuthSession>("/api/auth/login", { body });
+    resetSessionState();
+    return session;
+  },
 
   /** 200 → AuthSession. 400 | 401 invalid/expired Google token */
-  googleSession: (body: GoogleSessionRequest) =>
-    apiRequest<AuthSession>("/api/auth/google-session", { body }),
+  googleSession: async (body: GoogleSessionRequest) => {
+    const session = await apiRequest<AuthSession>("/api/auth/google-session", {
+      body,
+    });
+    resetSessionState();
+    return session;
+  },
 
   /** 200 → AuthSession (signed in). 400 invalid/expired token */
-  verifyEmail: (token: string) =>
-    apiRequest<AuthSession>(
+  verifyEmail: async (token: string) => {
+    const session = await apiRequest<AuthSession>(
       `/api/auth/verify-email?token=${encodeURIComponent(token)}`,
-    ),
+    );
+    resetSessionState();
+    return session;
+  },
 
   /** 204. 400 | 404 unknown email | 409 already verified */
   resendVerification: (body: ResendVerificationRequest) =>
@@ -71,7 +86,14 @@ export const authApi = {
     await clearNextAuthSession();
   },
 
-  /** 200 → User. Refreshes once on 401; then throws `sessionExpired`. */
-  me: (signal?: AbortSignal) =>
-    apiRequest<User>("/api/auth/me", { auth: true, signal }),
+  /** 200 → User. Refreshes once on 401; then immediately redirects or throws `sessionExpired`. */
+  me: (
+    signal?: AbortSignal,
+    options?: { redirectOnUnauthorized?: boolean },
+  ) =>
+    apiRequest<User>("/api/auth/me", {
+      auth: true,
+      signal,
+      redirectOnUnauthorized: options?.redirectOnUnauthorized,
+    }),
 };

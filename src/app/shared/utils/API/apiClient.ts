@@ -1,3 +1,15 @@
+/**
+ * Browser client for our same-origin /api/* routes.
+ *
+ * - Always sends cookies (`credentials: "include"`); the session lives in
+ *   HttpOnly cookies, never in JS.
+ * - Every failure is thrown as an `ApiError` (see errors/apiError.ts).
+ * - Protected calls (`auth: true`) that get 401 refresh the session once and
+ *   retry. If `/api/auth/refresh` or `/api/auth/me` (or the retried call)
+ *   returns 401, the session is marked ended (preventing 429 retry storms) and
+ *   protected pages immediately redirect to `/auth/login?session=ended`.
+ */
+
 import {
   ApiError,
   apiErrorFromResponse,
@@ -6,17 +18,12 @@ import {
   NETWORK_ERROR_STATUS,
   fallbackMessage,
 } from "@/app/shared/utils/errors/apiError";
+import {
+  redirectToLoginOnUnauthorized,
+  resetLoginRedirectGuard,
+} from "./sessionRedirect";
 
-/**
- * Browser client for our same-origin /api/* routes.
- *
- * - Always sends cookies (`credentials: "include"`); the session lives in
- *   HttpOnly cookies, never in JS.
- * - Every failure is thrown as an `ApiError` (see errors/apiError.ts).
- * - Protected calls (`auth: true`) that get 401 refresh the session once and
- *   retry. If that fails, the backend's 401 is thrown with `sessionExpired: true`.
- */
-
+const ME_PATH = "/api/auth/me";
 const REFRESH_PATH = "/api/auth/refresh";
 const REFRESH_LOCK_NAME = "cortex-auth-refresh";
 
@@ -29,25 +36,131 @@ export interface ApiRequestOptions {
   signal?: AbortSignal;
   /** Protected call: on 401, refresh the session once and retry. */
   auth?: boolean;
+  /**
+   * Immediately redirect to `/auth/login?session=ended` if refresh or retry
+   * returns 401 on a protected route. Defaults to `true` when `auth: true`.
+   * Set to `false` on public pages that check auth optionally (e.g. invitations).
+   */
+  redirectOnUnauthorized?: boolean;
+}
+
+// Once /api/auth/refresh fails with 401, stop further protected calls in this
+// tab from hammering /api/auth/refresh (which would otherwise trigger 429).
+let sessionTerminated = false;
+
+export function resetSessionState(): void {
+  sessionTerminated = false;
+  resetLoginRedirectGuard();
+}
+
+function handleUnauthorized(
+  error: ApiError,
+  redirectOnUnauthorized: boolean,
+): never {
+  sessionTerminated = true;
+  if (redirectOnUnauthorized) {
+    redirectToLoginOnUnauthorized();
+  }
+  throw asSessionExpired(error);
+}
+
+// Deduplicate concurrent GET /api/auth/me requests (e.g. React Strict Mode
+// double-mount or parallel session checks) to avoid hitting backend rate limits.
+let inFlightMe: Promise<unknown> | null = null;
+
+function withSignal<T>(promise: Promise<T>, signal?: AbortSignal): Promise<T> {
+  if (!signal) return promise;
+  if (signal.aborted) {
+    return Promise.reject(new DOMException("Aborted", "AbortError"));
+  }
+  return new Promise<T>((resolve, reject) => {
+    const onAbort = () =>
+      reject(new DOMException("Aborted", "AbortError"));
+    signal.addEventListener("abort", onAbort, { once: true });
+    promise.then(
+      (value) => {
+        signal.removeEventListener("abort", onAbort);
+        resolve(value);
+      },
+      (error) => {
+        signal.removeEventListener("abort", onAbort);
+        reject(error);
+      },
+    );
+  });
 }
 
 export async function apiRequest<T>(
   path: string,
   options: ApiRequestOptions = {},
 ): Promise<T> {
+  const shouldRedirect = options.redirectOnUnauthorized !== false;
+
+  if (options.auth && sessionTerminated) {
+    handleUnauthorized(
+      new ApiError({
+        status: 401,
+        message: fallbackMessage(401),
+        sessionExpired: true,
+      }),
+      shouldRedirect,
+    );
+  }
+
+  // Deduplicate concurrent GET /api/auth/me calls across components/Strict Mode.
+  const isMeGet =
+    path === ME_PATH &&
+    (options.method === undefined || options.method === "GET") &&
+    options.body === undefined;
+
+  if (isMeGet) {
+    if (!inFlightMe) {
+      inFlightMe = executeRequest<T>(path, {
+        ...options,
+        signal: undefined,
+      }).finally(() => {
+        inFlightMe = null;
+      });
+    }
+    try {
+      return await withSignal(inFlightMe as Promise<T>, options.signal);
+    } catch (error) {
+      if (
+        shouldRedirect &&
+        error instanceof ApiError &&
+        (error.status === 401 || error.sessionExpired)
+      ) {
+        redirectToLoginOnUnauthorized();
+      }
+      throw error;
+    }
+  }
+
+  return executeRequest<T>(path, options);
+}
+
+async function executeRequest<T>(
+  path: string,
+  options: ApiRequestOptions,
+): Promise<T> {
+  const shouldRedirect = options.redirectOnUnauthorized !== false;
   const response = await send(path, options);
 
   if (response.status === 401 && options.auth) {
     try {
-      await refreshSession();
+      await refreshSession({ redirectOnUnauthorized: shouldRedirect });
     } catch (error) {
-      // Refresh rejected (401) → session is gone. Other failures (network,
-      // 5xx) are thrown as they are, without signing the user out.
-      if (error instanceof ApiError && error.status === 401) throw asSessionExpired(error);
+      // Refresh rejected (401) → session is gone: immediately fall back to login.
+      if (error instanceof ApiError && error.status === 401) {
+        handleUnauthorized(error, shouldRedirect);
+      }
       throw error;
     }
+
     const retried = await send(path, options);
-    if (retried.status === 401) throw asSessionExpired(await apiErrorFromResponse(retried));
+    if (retried.status === 401) {
+      handleUnauthorized(await apiErrorFromResponse(retried), shouldRedirect);
+    }
     return parse<T>(retried);
   }
 
@@ -99,18 +212,42 @@ let inFlight: Promise<void> | null = null;
 
 /**
  * Refreshes the session cookies. Rejects with the backend's ApiError
- * (401 "Invalid or expired refresh token." when the session is gone).
+ * (401 "Invalid or expired refresh token." when the session is gone) and
+ * immediately redirects to `/auth/login?session=ended` on protected pages.
  */
-export function refreshSession(): Promise<void> {
+export function refreshSession(options?: {
+  redirectOnUnauthorized?: boolean;
+}): Promise<void> {
+  const shouldRedirect = options?.redirectOnUnauthorized !== false;
+
+  if (sessionTerminated) {
+    if (shouldRedirect) redirectToLoginOnUnauthorized();
+    return Promise.reject(
+      new ApiError({
+        status: 401,
+        message: fallbackMessage(401),
+        sessionExpired: true,
+      }),
+    );
+  }
+
   inFlight ??= withCrossTabLock(doRefresh).finally(() => {
     inFlight = null;
   });
-  return inFlight;
+
+  return inFlight.catch((error) => {
+    if (error instanceof ApiError && error.status === 401) {
+      sessionTerminated = true;
+      if (shouldRedirect) redirectToLoginOnUnauthorized();
+    }
+    throw error;
+  });
 }
 
 async function doRefresh(): Promise<void> {
   const response = await send(REFRESH_PATH, { method: "POST" });
   if (!response.ok) throw await apiErrorFromResponse(response);
+  sessionTerminated = false;
 }
 
 function withCrossTabLock(fn: () => Promise<void>): Promise<void> {

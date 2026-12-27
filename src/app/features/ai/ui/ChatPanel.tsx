@@ -4,23 +4,94 @@
  */
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { Suspense, useEffect, useRef, useState } from "react";
 import Link from "next/link";
+import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { clsx } from "clsx";
-import { ArrowUp, BookOpen, Loader2, SquarePen, Square } from "lucide-react";
+import {
+  ArrowUp,
+  BookOpen,
+  Globe,
+  Loader2,
+  SquarePen,
+  Square,
+  X,
+} from "lucide-react";
 import { PageHeader, SignedIn, useConsoleUser } from "@/app/features/console/ui/ConsoleShell";
-import { Skeleton, buttonSecondary } from "@/app/features/console/ui/consoleUi";
+import { Badge, Skeleton, buttonSecondary } from "@/app/features/console/ui/consoleUi";
 import { documentsApi } from "@/app/features/documents/api/documentsApi";
 import { useOrganizationPicker } from "@/app/features/documents/hooks/useOrganizationPicker";
 import type { OrganizationDocument } from "@/app/features/documents/types/document.types";
 import { isAbortError } from "@/app/shared/utils/errors/apiError";
-import { AiApiError, streamChat } from "../api/aiApi";
+import { AiApiError, processChat, streamChat } from "../api/aiApi";
 import { markChatTried } from "../utils/chatTried";
-import type { ChatTurn } from "../types/ai.types";
+import {
+  isPolicyPipelineData,
+  isRecommendationPipelineData,
+  type AIProcessContextTurn,
+  type AIProcessResponse,
+  type ChatTurn,
+} from "../types/ai.types";
 import { ChatMessage, type UiMessage } from "./ChatMessage";
 
 const newId = () =>
   `m-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 7)}`;
+
+const MAX_CONTEXT_TURNS = 10;
+
+const WebsiteParamReader = ({
+  onWebsiteId,
+}: {
+  onWebsiteId: (id: string) => void;
+}) => {
+  const params = useSearchParams();
+  const value = params.get("website_id")?.trim() ?? "";
+  const callbackRef = useRef(onWebsiteId);
+  useEffect(() => {
+    callbackRef.current = onWebsiteId;
+  }, [onWebsiteId]);
+
+  useEffect(() => {
+    callbackRef.current(value);
+  }, [value]);
+
+  return null;
+};
+
+function summarizeUnifiedResponse(response: AIProcessResponse): string {
+  if (
+    response.pipeline.pipeline === "policy_rag_pipeline" &&
+    isPolicyPipelineData(response.pipeline.data)
+  ) {
+    return response.pipeline.data.answer;
+  }
+  if (
+    response.pipeline.pipeline === "recommendation_pipeline" &&
+    isRecommendationPipelineData(response.pipeline.data)
+  ) {
+    return (
+      response.pipeline.data.message ||
+      `Returned ${response.pipeline.data.recommendations.length} recommendations.`
+    );
+  }
+  return response.pipeline.message || response.intent.message || "";
+}
+
+function buildContextTurns(messages: UiMessage[]): AIProcessContextTurn[] {
+  const turns: AIProcessContextTurn[] = [];
+  for (let i = 0; i < messages.length; i += 1) {
+    const current = messages[i];
+    if (current.role !== "user" || !current.content.trim()) continue;
+    const next = messages[i + 1];
+    if (next && next.role === "assistant" && next.status === "done") {
+      turns.push({
+        query: current.content,
+        intent: next.unified?.intent.canonical_intent ?? null,
+      });
+    }
+  }
+  return turns.slice(-MAX_CONTEXT_TURNS);
+}
 
 /** /console/chat — try the assistant on your own knowledge base. */
 export const ChatPanel = () => (
@@ -64,10 +135,21 @@ const AnswerSpecimen = ({ source }: { source: string | null }) => (
 
 const Chat = () => {
   const organizations = useOrganizationPicker();
+  const router = useRouter();
+  const pathname = usePathname();
   // Preserve a conversation during a membership refresh, never across organizations.
   const id = organizations.resource.status === "loading"
     ? organizations.chosenId
     : organizations.selected?.id;
+
+  const prevOrgRef = useRef<string | undefined>(undefined);
+  useEffect(() => {
+    if (prevOrgRef.current && id && prevOrgRef.current !== id) {
+      router.replace(pathname, { scroll: false });
+    }
+    if (id) prevOrgRef.current = id;
+  }, [id, pathname, router]);
+
   return <OrganizationChat key={id} organizations={organizations} />;
 };
 
@@ -76,12 +158,16 @@ const OrganizationChat = ({
 }: {
   organizations: ReturnType<typeof useOrganizationPicker>;
 }) => {
+  const router = useRouter();
+  const pathname = usePathname();
   const [messages, setMessages] = useState<UiMessage[]>([]);
   const [input, setInput] = useState("");
   const [streaming, setStreaming] = useState(false);
   const [announcement, setAnnouncement] = useState("");
+  const [websiteId, setWebsiteId] = useState("");
 
   const abortRef = useRef<AbortController | null>(null);
+  const sessionIdRef = useRef<string | null>(null);
   const scrollRef = useRef<HTMLDivElement>(null);
   const inputRef = useRef<HTMLTextAreaElement>(null);
   const stickToBottomRef = useRef(true);
@@ -153,22 +239,49 @@ const OrganizationChat = ({
     abortRef.current = controller;
 
     try {
-      await streamChat(
-        { organizationId, question, history },
-        {
-          onSources: (s) => updateMessage(botId, () => ({ sources: s })),
-          onToken: (t) =>
-            updateMessage(botId, (m) => ({ content: m.content + t })),
-          onRecommendations: (r) =>
-            updateMessage(botId, () => ({ recommendations: r })),
-          onDone: ({ grounded }) => updateMessage(botId, () => ({ grounded })),
-        },
-        controller.signal,
-      );
-      updateMessage(botId, (m) => ({
-        status: "done",
-        content: m.content.trim(),
-      }));
+      if (websiteId) {
+        const turns = buildContextTurns(messages);
+        if (!sessionIdRef.current) {
+          sessionIdRef.current =
+            typeof crypto !== "undefined" &&
+            typeof crypto.randomUUID === "function"
+              ? crypto.randomUUID()
+              : newId();
+        }
+        const response = await processChat(
+          {
+            message: question.slice(0, 2000),
+            organizationId,
+            website_id: websiteId,
+            sessionId: sessionIdRef.current,
+            context: turns.length > 0 ? { turns } : null,
+          },
+          controller.signal,
+        );
+        updateMessage(botId, () => ({
+          status: "done",
+          content: summarizeUnifiedResponse(response),
+          unified: response,
+        }));
+      } else {
+        await streamChat(
+          { organizationId, question, history },
+          {
+            onSources: (s) => updateMessage(botId, () => ({ sources: s })),
+            onToken: (t) =>
+              updateMessage(botId, (m) => ({ content: m.content + t })),
+            onRecommendations: (r) =>
+              updateMessage(botId, () => ({ recommendations: r })),
+            onDone: ({ grounded }) =>
+              updateMessage(botId, () => ({ grounded })),
+          },
+          controller.signal,
+        );
+        updateMessage(botId, (m) => ({
+          status: "done",
+          content: m.content.trim(),
+        }));
+      }
       markChatTried(user.id, organizationId);
       setAnnouncement("Answer ready.");
     } catch (error) {
@@ -193,12 +306,18 @@ const OrganizationChat = ({
     }
   };
 
-  const suggestions = (documents ?? [])
-    .slice(0, 2)
-    .map((d) => `What does “${d.fileName}” cover?`)
-    .concat("What is your refund policy?");
+  const suggestions = websiteId
+    ? [
+        "What is your return policy?",
+        "What products do you recommend?",
+        "Tell me about shipping options.",
+      ]
+    : (documents ?? [])
+        .slice(0, 2)
+        .map((d) => `What does “${d.fileName}” cover?`)
+        .concat("What is your refund policy?");
 
-  const noDocuments = documents !== null && documents.length === 0;
+  const noDocuments = !websiteId && documents !== null && documents.length === 0;
   // Nothing to answer for: organizations failed to load or there are none.
   const noOrganization =
     organizations.resource.status === "error" ||
@@ -206,29 +325,69 @@ const OrganizationChat = ({
 
   return (
     <div className="flex min-h-0 flex-1 flex-col">
-      <PageHeader title="Chat"
+      <Suspense fallback={null}>
+        <WebsiteParamReader onWebsiteId={setWebsiteId} />
+      </Suspense>
+      <PageHeader
+        title="Chat"
         description={
-          <>
-            Test your assistant with answers from
-            your{" "}
-            <Link
-              href="/console/knowledge"
-              className="font-medium text-primary-700 underline decoration-current/30 underline-offset-4 hover:decoration-current"
-            >
-              knowledge base
-            </Link>
-            {documents
-              ? ` (${documents.length} document${documents.length === 1 ? "" : "s"})`
-              : ""}
-            .
-          </>
+          websiteId ? (
+            <>
+              Chatting with crawled website{" "}
+              <span className="font-receipt font-medium text-brand-ink">
+                {websiteId}
+              </span>
+              .{" "}
+              <Link
+                href="/console/knowledge?tab=url"
+                className="font-medium text-primary-700 underline decoration-current/30 underline-offset-4 hover:decoration-current"
+              >
+                Manage crawled websites
+              </Link>
+            </>
+          ) : (
+            <>
+              Test your assistant with answers from your{" "}
+              <Link
+                href="/console/knowledge"
+                className="font-medium text-primary-700 underline decoration-current/30 underline-offset-4 hover:decoration-current"
+              >
+                knowledge base
+              </Link>
+              {documents
+                ? ` (${documents.length} document${documents.length === 1 ? "" : "s"})`
+                : ""}
+              .
+            </>
+          )
         }
         actions={
           <>
+            {websiteId && (
+              <Badge tone="accent" className="h-9 gap-1.5 px-2.5 font-receipt">
+                <Globe aria-hidden="true" className="h-3.5 w-3.5" />
+                {websiteId}
+                <button
+                  type="button"
+                  aria-label="Clear website scope"
+                  onClick={() => {
+                    abortRef.current?.abort();
+                    sessionIdRef.current = null;
+                    setWebsiteId("");
+                    setMessages([]);
+                    router.replace(pathname, { scroll: false });
+                  }}
+                  className="ml-0.5 rounded-badge p-0.5 hover:bg-black/5"
+                >
+                  <X aria-hidden="true" className="h-3 w-3" />
+                </button>
+              </Badge>
+            )}
             <button
               type="button"
               onClick={() => {
                 abortRef.current?.abort();
+                sessionIdRef.current = null;
                 setMessages([]);
                 setAnnouncement("Conversation cleared.");
               }}
@@ -335,7 +494,11 @@ const OrganizationChat = ({
               className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 sm:px-8"
             >
               {messages.map((m) => (
-                <ChatMessage key={m.id} message={m} />
+                <ChatMessage
+                  key={m.id}
+                  message={m}
+                  onSuggestionClick={(text) => void send(text)}
+                />
               ))}
             </div>
           )}

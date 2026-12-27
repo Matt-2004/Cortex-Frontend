@@ -7,7 +7,12 @@
 import { Fragment, useState } from "react";
 import { clsx } from "clsx";
 import { AlertTriangle, ChevronDown, ExternalLink, Info, Sparkles, BookOpen } from "lucide-react";
-import type { ChatRecommendation, ChatSource } from "../types/ai.types";
+import type {
+  AIProcessResponse,
+  ChatRecommendation,
+  ChatSource,
+} from "../types/ai.types";
+import { IntentPill, UnifiedChatResponse } from "./UnifiedChatResponse";
 
 export interface UiMessage {
   id: string;
@@ -18,6 +23,8 @@ export interface UiMessage {
   recommendations?: ChatRecommendation[];
   grounded?: boolean;
   error?: string;
+  /** Unified AI response payload when chatting with a crawled website. */
+  unified?: AIProcessResponse;
 }
 
 /** Renders "[1]" / "[2][3]" citations as small links to the message's sources. */
@@ -66,7 +73,13 @@ const formatPrice = (price: number | null, currency: string | null) => {
   }
 };
 
-export const ChatMessage = ({ message }: { message: UiMessage }) => {
+export const ChatMessage = ({
+  message,
+  onSuggestionClick,
+}: {
+  message: UiMessage;
+  onSuggestionClick?: (text: string) => void;
+}) => {
   const [showSources, setShowSources] = useState(false);
   const [citedSource, setCitedSource] = useState<number | null>(null);
 
@@ -90,6 +103,25 @@ export const ChatMessage = ({ message }: { message: UiMessage }) => {
           {message.content}
         </p>
       </div>
+    );
+  }
+
+  if (message.unified) {
+    return (
+      <article className="flex min-w-0 max-w-[78ch] flex-col gap-2 wrap-anywhere">
+        <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-brand-ink">
+          <span className="grid size-7 place-items-center rounded-full bg-brand-teal/10 text-primary-700">
+            <Sparkles aria-hidden="true" className="size-4" />
+          </span>
+          Cortex
+          <IntentPill response={message.unified} />
+        </div>
+        <UnifiedChatResponse
+          messageId={message.id}
+          response={message.unified}
+          onSuggestionClick={onSuggestionClick}
+        />
+      </article>
     );
   }
 
