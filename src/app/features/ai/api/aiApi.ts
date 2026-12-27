@@ -5,6 +5,8 @@
 
 import type {
   AiErrorBody,
+  AIProcessRequest,
+  AIProcessResponse,
   ChatRecommendation,
   ChatRequestBody,
   ChatSource,
@@ -13,6 +15,7 @@ import type {
   SourceListResponse,
 } from "../types/ai.types";
 import { refreshSession } from "@/app/shared/utils/API/apiClient";
+import { redirectToLoginOnUnauthorized } from "@/app/shared/utils/API/sessionRedirect";
 
 export class AiApiError extends Error {
   constructor(
@@ -99,6 +102,62 @@ export function deleteSource(sourceId: string): Promise<void> {
   });
 }
 
+// ── Website / Unified AI Chat (/api/ai/process → /api/v1/ai/process) ──
+
+const createRequestId = () =>
+  typeof crypto !== "undefined" && typeof crypto.randomUUID === "function"
+    ? crypto.randomUUID()
+    : `req-${Date.now().toString(36)}-${Math.random().toString(36).slice(2, 10)}`;
+
+const postProcess = (
+  body: AIProcessRequest,
+  requestId: string,
+  signal?: AbortSignal,
+): Promise<Response> =>
+  fetch("/api/ai/process", {
+    method: "POST",
+    credentials: "include",
+    headers: {
+      "Content-Type": "application/json",
+      "X-Request-ID": requestId,
+    },
+    body: JSON.stringify(body),
+    signal,
+  });
+
+/**
+ * Sends a website-scoped or unified chat turn through `POST /api/ai/process`.
+ * Refreshes once on 401 and immediately redirects to login if unauthorized.
+ */
+export async function processChat(
+  body: AIProcessRequest,
+  signal?: AbortSignal,
+): Promise<AIProcessResponse> {
+  const requestId = createRequestId();
+  let response: Response;
+  try {
+    response = await postProcess(body, requestId, signal);
+    if (response.status === 401) {
+      const refreshed = await refreshSession().then(
+        () => true,
+        () => false,
+      );
+      if (refreshed) response = await postProcess(body, requestId, signal);
+    }
+  } catch (error) {
+    if ((error as Error).name === "AbortError") throw error;
+    throw new AiApiError(
+      "Network error. Check your connection and try again.",
+      0,
+    );
+  }
+  if (!response.ok) {
+    if (response.status === 401) redirectToLoginOnUnauthorized();
+    throw await toError(response);
+  }
+  return (await response.json()) as AIProcessResponse;
+}
+
 // ── Chat (Server-Sent Events) ──────────────────────────────────────
 
 export interface ChatStreamHandlers {
@@ -151,7 +210,10 @@ export async function streamChat(
       0,
     );
   }
-  if (!response.ok || !response.body) throw await toError(response);
+  if (!response.ok || !response.body) {
+    if (response.status === 401) redirectToLoginOnUnauthorized();
+    throw await toError(response);
+  }
 
   const reader = response.body.getReader();
   const decoder = new TextDecoder();

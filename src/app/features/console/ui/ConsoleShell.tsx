@@ -44,6 +44,7 @@ import {
   sessionEndedSignInPath,
   useApiErrorHandler,
 } from "@/app/shared/hooks/useApiErrorHandler";
+import { redirectToLoginOnUnauthorized } from "@/app/shared/utils/API/sessionRedirect";
 import { isAbortError, toApiError } from "@/app/shared/utils/errors/apiError";
 import { Avatar, ErrorState, Skeleton, Spinner, mutedText } from "./consoleUi";
 
@@ -274,10 +275,13 @@ export const ConsoleShell = ({ children }: { children: ReactNode }) => {
       } catch (error) {
         if (signal?.aborted || isAbortError(error)) return;
         const apiError = toApiError(error);
-        if (apiError.status === 401) {
-          // Not signed in (or the session ended): the console is private.
-          addToastMessage("info", "Sign in to open the console.");
-          router.replace(sessionEndedSignInPath());
+        if (apiError.status === 401 || apiError.sessionExpired) {
+          // Not signed in (or the session ended): immediately leave the console
+          // so mounted screens stop issuing further requests.
+          if (!redirectToLoginOnUnauthorized()) {
+            addToastMessage("info", "Sign in to open the console.");
+            router.replace(sessionEndedSignInPath());
+          }
           return;
         }
         setSession({ status: "error", message: apiError.message });

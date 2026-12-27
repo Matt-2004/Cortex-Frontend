@@ -1,16 +1,17 @@
 /**
- * Console knowledge base screen: add content and see an organization's
- * uploaded documents.
+ * Console knowledge base screen: add content, see an organization's uploaded
+ * documents, and crawl/inspect websites at `/console/knowledge?tab=url`.
  */
 "use client";
 
-import { useState } from "react";
+import { Suspense, useState } from "react";
 import Link from "next/link";
 import { MessageSquare } from "lucide-react";
 import { Container } from "@/app/features/landing/ui/primitives";
 import { PageHeader, SignedIn } from "@/app/features/console/ui/ConsoleShell";
 import { Skeleton, buttonSecondary } from "@/app/features/console/ui/consoleUi";
-import { AddContentPanel } from "./AddContentPanel";
+import { useConsoleSection } from "@/app/features/console/hooks/useConsoleSection";
+import { useGuardOrganizationSwitch } from "@/app/features/console/ui/OrganizationChoice";
 import type { Organization } from "@/app/features/organizations/types/organization.types";
 import { useOrganizationPicker } from "@/app/features/documents/hooks/useOrganizationPicker";
 import { useOrganizationDocuments } from "@/app/features/documents/hooks/useOrganizationDocuments";
@@ -19,16 +20,16 @@ import {
   DocumentUploadTab,
   DocumentUploadUnavailable,
 } from "@/app/features/documents/ui/DocumentUploadTab";
-import { useGuardOrganizationSwitch } from "@/app/features/console/ui/OrganizationChoice";
+import { useCrawledWebsites } from "../hooks/useCrawledWebsites";
+import { AddContentPanel, type ContentTab } from "./AddContentPanel";
+import { CrawledWebsitesPanel } from "./CrawledWebsitesPanel";
 
-// Web page and Paste text still post to the old AI service, whose list this
-// page no longer shows: the knowledge base is the backend's documents.
 const noRefresh = () => undefined;
 
 const header = (
   <PageHeader
     title="Knowledge base"
-    description="The documents and pages your website assistant answers from. It only uses what’s here, and says so when something isn’t covered."
+    description="The documents and websites your assistant answers from. It only uses what’s here, and says so when something isn’t covered."
     actions={
       <Link href="/console/chat" className={buttonSecondary}>
         <MessageSquare
@@ -41,24 +42,27 @@ const header = (
   />
 );
 
+const knowledgeFallback = (
+  <>
+    {header}
+    <Container className="py-8 sm:py-10">
+      <Skeleton className="h-56 w-full rounded-card" />
+    </Container>
+  </>
+);
+
 /** /console/knowledge — what the assistant answers from. */
 export const KnowledgeBase = () => (
-  <SignedIn
-    fallback={
-      <>
-        {header}
-        <Container className="py-8 sm:py-10">
-          <Skeleton className="h-56 w-full rounded-card" />
-        </Container>
-      </>
-    }
-  >
-    <Knowledge />
+  <SignedIn fallback={knowledgeFallback}>
+    <Suspense fallback={knowledgeFallback}>
+      <Knowledge />
+    </Suspense>
   </SignedIn>
 );
 
 const Knowledge = () => {
-  // Uploaded files belong to an organization in the backend.
+  const [tab, setTab] = useConsoleSection("/console/knowledge");
+  // Uploaded files and crawled websites belong to the active organization.
   const organizations = useOrganizationPicker();
   const [uploading, setUploading] = useState(false);
   useGuardOrganizationSwitch(uploading);
@@ -69,15 +73,20 @@ const Knowledge = () => {
       {header}
       <Container className="flex flex-col gap-6 py-8 sm:py-10">
         {selected ? (
-          <OrganizationFiles
-            // A fresh mount per organization: never another one's files.
+          <OrganizationKnowledge
+            // A fresh mount per organization: immediately clears previous org's
+            // files, crawled websites, details cache, and active pollers.
             key={selected.id}
             organization={selected}
+            tab={tab}
+            onTabChange={setTab}
             onBusyChange={setUploading}
           />
         ) : (
           <AddContentPanel
             onAdded={noRefresh}
+            activeTab={tab}
+            onTabChange={setTab}
             uploadTab={
               <DocumentUploadUnavailable
                 status={
@@ -101,22 +110,30 @@ const Knowledge = () => {
 };
 
 /**
- * Add content, with Upload files sending to `organization`, and the list of
- * that organization's uploaded files. They share one documents state, so an
- * upload shows in the list as soon as it settles.
+ * Organization-scoped knowledge base content: upload files, website crawl
+ * history (at `?tab=url`), and the uploaded files list.
  */
-const OrganizationFiles = ({
+const OrganizationKnowledge = ({
   organization,
+  tab,
+  onTabChange,
   onBusyChange,
 }: {
   organization: Organization;
+  tab: ContentTab;
+  onTabChange: (next: ContentTab) => void;
   onBusyChange: (busy: boolean) => void;
 }) => {
   const documents = useOrganizationDocuments(organization);
+  const crawledWebsites = useCrawledWebsites(organization.id, tab === "url");
+
   return (
     <>
       <AddContentPanel
         onAdded={noRefresh}
+        activeTab={tab}
+        onTabChange={onTabChange}
+        onStartCrawl={crawledWebsites.submitCrawl}
         uploadTab={
           <DocumentUploadTab
             organization={organization}
@@ -125,10 +142,13 @@ const OrganizationFiles = ({
           />
         }
       />
-      <DocumentsPanel
-        organization={organization}
-        documents={documents}
-      />
+      {tab === "url" && (
+        <CrawledWebsitesPanel
+          organization={organization}
+          crawledWebsites={crawledWebsites}
+        />
+      )}
+      <DocumentsPanel organization={organization} documents={documents} />
     </>
   );
 };

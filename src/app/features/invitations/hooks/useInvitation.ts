@@ -42,7 +42,7 @@ export type InvitationView =
  */
 async function currentUser(signal: AbortSignal): Promise<User | null> {
   try {
-    return await authApi.me(signal);
+    return await authApi.me(signal, { redirectOnUnauthorized: false });
   } catch (error) {
     if (!isAbortError(error) && toApiError(error).status === 401) return null;
     throw error;
