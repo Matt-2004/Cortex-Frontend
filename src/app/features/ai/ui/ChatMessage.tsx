@@ -22,9 +22,9 @@ import type {
 import { IntentPill, UnifiedChatResponse } from "./UnifiedChatResponse";
 
 const CortexLabel = () => (
-  <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-ink">
+  <span className="inline-flex items-center gap-1.5 text-xs font-semibold text-brand-ink">
     <CortexMark size={24} />
-    Cortex
+    <span>Cortex</span>
   </span>
 );
 
@@ -128,12 +128,8 @@ export const ChatMessage = ({
   if (message.unified) {
     return (
       <article className="flex min-w-0 max-w-[78ch] flex-col gap-2 wrap-anywhere">
-        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-brand-ink">
-          <span
-            aria-hidden="true"
-            className="inline-block h-2 w-2 rounded-full bg-brand-teal"
-          />
-          <span>Cortex</span>
+        <div className="flex flex-wrap items-center gap-2">
+          <CortexLabel />
           <IntentPill response={message.unified} />
         </div>
         <UnifiedChatResponse
@@ -154,12 +150,8 @@ export const ChatMessage = ({
       aria-busy={streaming}
       className="flex min-w-0 max-w-[72ch] flex-col gap-2 wrap-anywhere"
     >
-      <div className="flex items-center gap-2 text-xs font-semibold text-brand-ink">
-        <span
-          aria-hidden="true"
-          className="inline-block h-2 w-2 rounded-full bg-brand-teal"
-        />
-        <span>Cortex</span>
+      <div className="flex items-center gap-2">
+        <CortexLabel />
       </div>
       <div className="text-[14px] leading-relaxed text-brand-ink">
         {message.content ? (

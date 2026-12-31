@@ -141,10 +141,9 @@ const ConsoleBrand = () => (
     aria-label="Cortex console"
     className="inline-flex min-w-0 shrink-0 items-center gap-2 rounded-control py-0.5"
   >
-    <CortexMark size={26} />
-    <span className="text-[17px] font-semibold tracking-[-0.02em]">Cortex</span>
-    <span className="rounded-badge bg-brand-wash px-1.5 py-0.5 font-receipt text-[10px] tracking-[0.1em] text-primary-800 uppercase">
-      Console
+    <CortexMark size={24} />
+    <span className="console-brand-text truncate text-[15px] font-semibold tracking-[-0.02em] text-brand-ink">
+      Cortex
     </span>
   </Link>
 );

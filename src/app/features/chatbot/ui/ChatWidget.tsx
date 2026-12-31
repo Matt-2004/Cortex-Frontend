@@ -12,7 +12,16 @@ import {
 } from "react";
 import "./ChatWidget.css";
 import { clsx } from "clsx";
-import { ArrowLeft, ArrowUp, ChevronDown, History, MessagesSquare, Plus, Trash2 } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  ChevronDown,
+  History,
+  MessagesSquare,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import type { WidgetPosition } from "../types/chatbot.types";
 
 /** The settings as the preview paints them: already checked and resolved. */
@@ -158,6 +167,36 @@ const ChatWindow = ({ look, open, onOpenChange }: WidgetProps) => {
             <div className="cortex-preview-title">
               <h2>{look.name}</h2>
               <small>AI assistant</small>
+            </div>
+            <div className="cortex-preview-header-actions">
+              <button
+                type="button"
+                aria-label={toggleHistory}
+                title={toggleHistory}
+                onClick={() => setBrowsing(!browsing)}
+              >
+                {browsing ? (
+                  <ArrowLeft aria-hidden="true" />
+                ) : (
+                  <History aria-hidden="true" />
+                )}
+              </button>
+              <button
+                type="button"
+                aria-label="New chat"
+                title="New chat"
+                onClick={() => switchChat()}
+              >
+                <Plus aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                aria-label="Minimize chat"
+                title="Minimize"
+                onClick={() => onOpenChange(false)}
+              >
+                <ChevronDown aria-hidden="true" />
+              </button>
             </div>
           </header>
 
