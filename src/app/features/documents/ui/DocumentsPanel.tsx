@@ -1,11 +1,12 @@
 /**
- * Table of an organization's uploaded documents, with download and delete.
+ * Filterable table of an organization's uploaded documents, with search,
+ * status filter pills, plain-English error explanations, download, and delete.
  */
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import { clsx } from "clsx";
-import { Download, RefreshCw, Trash2 } from "lucide-react";
+import { AlertCircle, Download, RefreshCw, Trash2 } from "lucide-react";
 import { useToast } from "@/app/features/toast/hooks/useToast";
 import { useApiErrorHandler } from "@/app/shared/hooks/useApiErrorHandler";
 import {
@@ -14,16 +15,17 @@ import {
 } from "@/app/features/organizations/types/organization.types";
 import { formatBytes } from "@/app/features/organizations/utils/planFormat";
 import {
+  ConsoleDate,
   EmptyTableRow,
+  FilterPills,
   Modal,
-  Panel,
-  PanelHeader,
+  SearchInput,
+  SectionHeader,
   SkeletonRows,
   Spinner,
   buttonDanger,
   buttonGhost,
   buttonSecondary,
-  ConsoleDate,
   mutedText,
   rowLook,
   tableLook,
@@ -39,7 +41,6 @@ import type {
 import { documentTypeLabel } from "../utils/documentFiles";
 import { DocumentStatusBadge } from "./DocumentStatusBadge";
 
-// Download needs a stored file: the backend answers 409 for these.
 const NO_FILE: ReadonlySet<DocumentStatus> = new Set([
   "AwaitingUpload",
   "Failed",
@@ -47,19 +48,15 @@ const NO_FILE: ReadonlySet<DocumentStatus> = new Set([
 
 const DOCUMENT_COLUMNS = [
   "",
-  "hidden w-24 sm:table-cell",
+  "hidden w-20 sm:table-cell",
   "hidden w-24 sm:table-cell",
   "hidden w-32 sm:table-cell",
   "hidden w-32 md:table-cell",
-  "w-28",
+  "w-24",
 ];
 
-/**
- * The files uploaded to one organization, as the backend lists them. Every
- * member may list and download them; owners and admins also delete (the
- * backend answers 403 to anyone else). Uploading happens in the Add content
- * panel, which shares `documents` with this list.
- */
+type StatusFilter = "all" | "ready" | "processing" | "failed";
+
 export const DocumentsPanel = ({
   organization,
   documents,
@@ -72,15 +69,14 @@ export const DocumentsPanel = ({
   const { resource, usage, retry, refresh } = documents;
   const { addToastMessage } = useToast();
   const handleApiError = useApiErrorHandler();
+
   const [refreshing, setRefreshing] = useState(false);
   const [deleting, setDeleting] = useState<OrganizationDocument | null>(null);
   const [downloading, setDownloading] = useState<string | null>(null);
-  // Documents the backend said are gone (deleted, or 404). They leave the
-  // table at once instead of after the reload, and a reload that fails or
-  // answers late can't bring them back from the list on screen. Ids are
-  // never reused, so this can't hide a real document. Memory only: a page
-  // reload starts from the backend's list again.
+  const [query, setQuery] = useState("");
+  const [statusFilter, setStatusFilter] = useState<StatusFilter>("all");
   const [gone, setGone] = useState<ReadonlySet<string>>(() => new Set());
+
   const markGone = (documentId: string) =>
     setGone((prev) => new Set(prev).add(documentId));
 
@@ -93,9 +89,7 @@ export const DocumentsPanel = ({
   const download = async (document: OrganizationDocument) => {
     setDownloading(document.id);
     try {
-      // A fresh link every time: each one stops working after a few minutes.
       const link = await documentsApi.downloadLink(organizationId, document.id);
-      // The link answers with "attachment", so the page stays where it is.
       window.location.assign(link.url);
     } catch (caught) {
       handleApiError(caught, {
@@ -106,7 +100,6 @@ export const DocumentsPanel = ({
             void refresh();
             return true;
           },
-          // The status changed since the list loaded: show the current one.
           409: (error) => {
             addToastMessage("error", error.message);
             void refresh();
@@ -119,48 +112,109 @@ export const DocumentsPanel = ({
     }
   };
 
-  const rows =
-    resource.status === "ready"
-      ? resource.data.filter((document) => !gone.has(document.id))
-      : [];
+  const allRows = useMemo(
+    () =>
+      resource.status === "ready"
+        ? resource.data.filter((document) => !gone.has(document.id))
+        : [],
+    [resource, gone],
+  );
+
+  const counts = useMemo(() => {
+    let ready = 0;
+    let processing = 0;
+    let failed = 0;
+    for (const d of allRows) {
+      if (d.status === "Ready") ready += 1;
+      else if (d.status === "Failed") failed += 1;
+      else processing += 1;
+    }
+    return { all: allRows.length, ready, processing, failed };
+  }, [allRows]);
+
+  const filteredRows = useMemo(() => {
+    const q = query.trim().toLowerCase();
+    return allRows.filter((doc) => {
+      if (statusFilter === "ready" && doc.status !== "Ready") return false;
+      if (statusFilter === "failed" && doc.status !== "Failed") return false;
+      if (
+        statusFilter === "processing" &&
+        (doc.status === "Ready" || doc.status === "Failed")
+      ) {
+        return false;
+      }
+      if (q && !doc.fileName.toLowerCase().includes(q)) return false;
+      return true;
+    });
+  }, [allRows, query, statusFilter]);
+
   const subscription = usage.status === "ready" ? usage.data : null;
+
+  if (resource.status === "ready" && allRows.length === 0 && deleting === null) {
+    return null;
+  }
 
   return (
     <>
-      <Panel className="overflow-hidden">
-        <section aria-labelledby="uploaded-files">
-          <PanelHeader
-            id="uploaded-files"
-            title="Uploaded files"
-            count={resource.status === "ready" ? rows.length : null}
-            description={
-              subscription
-                ? `Stored with ${organization.name} · ${subscription.usage.documentCount.toLocaleString()} of ${subscription.plan.maxDocuments.toLocaleString()} documents · ${formatBytes(subscription.usage.storageBytes)} of ${formatBytes(subscription.plan.maxStorageBytes)}`
-                : `Stored with ${organization.name}`
-            }
-            actions={
-              <>
-                <button
-                  type="button"
-                  onClick={refreshByHand}
-                  disabled={refreshing || resource.status === "loading"}
-                  className={buttonSecondary}
-                >
-                  {refreshing ? (
-                    <Spinner />
-                  ) : (
-                    <RefreshCw aria-hidden="true" className="h-4 w-4" />
-                  )}
-                  Refresh
-                </button>
-              </>
-            }
-          />
+      <section aria-labelledby="uploaded-files">
+        <SectionHeader
+          id="uploaded-files"
+          title="Uploaded files"
+          count={resource.status === "ready" ? allRows.length : null}
+          description={
+            subscription
+              ? `${subscription.usage.documentCount.toLocaleString()} of ${subscription.plan.maxDocuments.toLocaleString()} documents · ${formatBytes(subscription.usage.storageBytes)} of ${formatBytes(subscription.plan.maxStorageBytes)} used`
+              : `Files stored for ${organization.name}`
+          }
+          actions={
+            <button
+              type="button"
+              onClick={refreshByHand}
+              disabled={refreshing || resource.status === "loading"}
+              className={clsx(buttonSecondary, "h-8 px-2.5 text-xs")}
+            >
+              {refreshing ? (
+                <Spinner />
+              ) : (
+                <RefreshCw aria-hidden="true" className="h-3.5 w-3.5" />
+              )}
+              Refresh
+            </button>
+          }
+        />
+
+        {resource.status === "ready" && allRows.length > 0 && (
+          <div className="mb-3 flex flex-wrap items-center justify-between gap-2.5">
+            <FilterPills
+              ariaLabel="Filter documents by status"
+              value={statusFilter}
+              onChange={setStatusFilter}
+              options={[
+                { value: "all", label: "All", count: counts.all },
+                { value: "ready", label: "Ready", count: counts.ready },
+                {
+                  value: "processing",
+                  label: "In progress",
+                  count: counts.processing,
+                },
+                { value: "failed", label: "Failed", count: counts.failed },
+              ]}
+            />
+            <SearchInput
+              label="Search uploaded files"
+              placeholder="Filter by file name…"
+              value={query}
+              onChange={setQuery}
+            />
+          </div>
+        )}
+
+        <div className="overflow-x-auto border-t border-brand-ink/10">
           <table className={clsx(tableLook, "table-fixed")}>
             <thead>
               <tr>
                 <th scope="col" className={thLook}>
-                  Name
+                  File name
                 </th>
                 <th
                   scope="col"
@@ -174,7 +228,10 @@ export const DocumentsPanel = ({
                 >
                   Size
                 </th>
-                <th scope="col" className={clsx(thLook, "hidden w-32 sm:table-cell")}>
+                <th
+                  scope="col"
+                  className={clsx(thLook, "hidden w-32 sm:table-cell")}
+                >
                   Status
                 </th>
                 <th
@@ -183,7 +240,7 @@ export const DocumentsPanel = ({
                 >
                   Added
                 </th>
-                <th scope="col" className={clsx(thLook, "w-28")}>
+                <th scope="col" className={clsx(thLook, "w-24 text-right")}>
                   <span className="sr-only">Actions</span>
                 </th>
               </tr>
@@ -212,14 +269,21 @@ export const DocumentsPanel = ({
                   </button>
                 </EmptyTableRow>
               )}
-              {resource.status === "ready" && rows.length === 0 && (
-                <EmptyTableRow colSpan={6} title="No files yet">
+              {resource.status === "ready" && allRows.length === 0 && (
+                <EmptyTableRow colSpan={6} title="No files uploaded yet">
                   {manageable
-                    ? "Upload a PDF, Word, TXT, Markdown or CSV file above."
-                    : "Owners and admins can upload files here."}
+                    ? "Upload a PDF, Word, TXT, Markdown, or CSV file above to ground your assistant."
+                    : "Owners and admins can upload files for this organization."}
                 </EmptyTableRow>
               )}
-              {rows.map((document) => (
+              {resource.status === "ready" &&
+                allRows.length > 0 &&
+                filteredRows.length === 0 && (
+                  <EmptyTableRow colSpan={6} title="No matching files">
+                    Try clearing your search query or switching the status filter.
+                  </EmptyTableRow>
+                )}
+              {filteredRows.map((document) => (
                 <DocumentRow
                   key={document.id}
                   document={document}
@@ -231,8 +295,8 @@ export const DocumentsPanel = ({
               ))}
             </tbody>
           </table>
-        </section>
-      </Panel>
+        </div>
+      </section>
 
       {manageable && (
         <DeleteDocumentModal
@@ -241,7 +305,6 @@ export const DocumentsPanel = ({
           onClose={() => setDeleting(null)}
           onDeleted={(documentId) => {
             markGone(documentId);
-            // In the background: the row is already gone, and usage updates.
             void refresh();
           }}
         />
@@ -270,31 +333,38 @@ const DocumentRow = ({
   return (
     <tr className={rowLook}>
       <td className={tdLook}>
-        <p className="truncate font-medium" title={document.fileName}>
+        <p className="truncate font-medium text-brand-ink" title={document.fileName}>
           {document.fileName}
         </p>
-        <p className={clsx("truncate text-xs sm:hidden", mutedText)}>
+        <p className={clsx("mt-0.5 truncate text-xs sm:hidden", mutedText)}>
           {type} · {size}
         </p>
         <div className="mt-1 sm:hidden">
           <DocumentStatusBadge status={document.status} />
         </div>
         {document.status === "Failed" && document.error && (
-          <p
-            className="truncate text-xs text-status-error-text"
-            title={document.error}
-          >
-            {document.error}
+          <p className="mt-1 flex items-start gap-1.5 text-xs leading-snug text-status-error-text">
+            <AlertCircle
+              aria-hidden="true"
+              className="mt-0.5 h-3.5 w-3.5 shrink-0"
+            />
+            <span>{document.error}</span>
           </p>
         )}
       </td>
-      <td className={clsx(tdLook, "hidden truncate sm:table-cell", mutedText)}>
+      <td
+        className={clsx(
+          tdLook,
+          "hidden truncate text-xs sm:table-cell",
+          mutedText,
+        )}
+      >
         {type}
       </td>
       <td
         className={clsx(
           tdLook,
-          "hidden whitespace-nowrap tabular-nums sm:table-cell",
+          "hidden text-xs whitespace-nowrap tabular-nums sm:table-cell",
           mutedText,
         )}
       >
@@ -306,7 +376,7 @@ const DocumentRow = ({
       <td
         className={clsx(
           tdLook,
-          "hidden whitespace-nowrap md:table-cell",
+          "hidden text-xs whitespace-nowrap md:table-cell",
           mutedText,
         )}
       >
@@ -320,12 +390,12 @@ const DocumentRow = ({
             disabled={!canDownload || downloading}
             aria-label={`Download ${document.fileName}`}
             title={canDownload ? "Download" : "No stored file to download"}
-            className={buttonGhost}
+            className={clsx(buttonGhost, "h-7 w-7 px-0")}
           >
             {downloading ? (
               <Spinner />
             ) : (
-              <Download aria-hidden="true" className="h-4 w-4" />
+              <Download aria-hidden="true" className="h-3.5 w-3.5" />
             )}
           </button>
           {manageable && (
@@ -336,10 +406,10 @@ const DocumentRow = ({
               title="Delete"
               className={clsx(
                 buttonGhost,
-                "hover:bg-status-error-bg hover:text-status-error-text",
+                "h-7 w-7 px-0 hover:bg-status-error-bg hover:text-status-error-text",
               )}
             >
-              <Trash2 aria-hidden="true" className="h-4 w-4" />
+              <Trash2 aria-hidden="true" className="h-3.5 w-3.5" />
             </button>
           )}
         </div>
@@ -355,10 +425,8 @@ const DeleteDocumentModal = ({
   onDeleted,
 }: {
   organizationId: string;
-  /** The document to delete; null keeps the dialog closed. */
   document: OrganizationDocument | null;
   onClose: () => void;
-  /** The backend confirmed the document is gone. */
   onDeleted: (documentId: string) => void;
 }) => {
   const { addToastMessage } = useToast();
@@ -376,7 +444,6 @@ const DeleteDocumentModal = ({
     } catch (caught) {
       handleApiError(caught, {
         onStatus: {
-          // Someone else got there first: the result is the same.
           404: () => {
             addToastMessage(
               "info",
@@ -406,7 +473,7 @@ const DeleteDocumentModal = ({
         document &&
         (unfinished
           ? `This cancels the upload of ${document.fileName} and frees its share of the plan.`
-          : `${document.fileName} and its stored file are removed for good. This can't be undone.`)
+          : `${document.fileName} and its stored file are removed permanently. This can't be undone.`)
       }
     >
       <div className="flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">

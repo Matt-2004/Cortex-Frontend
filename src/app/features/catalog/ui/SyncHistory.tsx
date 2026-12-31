@@ -7,8 +7,7 @@ import { useResource } from "@/app/features/console/hooks/useResource";
 import {
   Badge,
   ErrorState,
-  Panel,
-  PanelHeader,
+  SectionHeader,
   Skeleton,
   type BadgeTone,
 } from "@/app/features/console/ui/consoleUi";
@@ -44,7 +43,7 @@ function HistoryPage({ org, page, go }: { org: string; page: number; go: (p: num
     [org, page],
   );
   const { resource, retry } = useResource(load);
-  if (resource.status === "loading") return <Skeleton className="h-48 rounded-card" />;
+  if (resource.status === "loading") return <Skeleton className="h-48 rounded-box" />;
   if (resource.status === "error")
     return (
       <ErrorState
@@ -55,22 +54,24 @@ function HistoryPage({ org, page, go }: { org: string; page: number; go: (p: num
     );
   const { items, total, pageSize } = resource.data;
   return (
-    <Panel className="@container overflow-hidden">
-      <PanelHeader
+    <section className="@container max-w-4xl">
+      <SectionHeader
         title="Sync history"
         count={total}
         description="Newest first. All times are local."
       />
       {!items.length ? (
-        <p className="p-6 text-center text-sm text-brand-ink-muted">No syncs recorded yet.</p>
+        <p className="border-t border-brand-ink/10 py-10 text-center text-sm text-brand-ink-muted">
+          No syncs recorded yet.
+        </p>
       ) : (
-        <ol className="divide-y divide-brand-ink/10">
+        <ol className="divide-y divide-brand-ink/10 border-t border-brand-ink/10">
           {items.map((run) => (
-            <li key={run.id} className="px-4 py-4 text-sm">
+            <li key={run.id} className="py-4 text-sm">
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div>
                   <div className="flex items-center gap-2">
-                    <h3 className="font-medium">{run.trigger} sync</h3>
+                    <h3 className="font-medium text-brand-ink">{run.trigger} sync</h3>
                     <RunStatus run={run} />
                   </div>
                   <p className="mt-1 text-xs text-brand-ink-muted">
@@ -112,6 +113,6 @@ function HistoryPage({ org, page, go }: { org: string; page: number; go: (p: num
         onNext={() => go(page + 1)}
         onBack={() => go(page - 1)}
       />
-    </Panel>
+    </section>
   );
 }

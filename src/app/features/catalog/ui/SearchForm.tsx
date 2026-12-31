@@ -51,7 +51,7 @@ export function SearchForm({
 
   return (
     <form
-      className="space-y-3 border-b border-brand-ink/10 p-4"
+      className="space-y-3 border-y border-brand-ink/10 py-4"
       role="search"
       onSubmit={(e) => {
         e.preventDefault();
@@ -110,7 +110,7 @@ export function SearchForm({
       </div>
 
       {expanded && (
-        <div className="grid grid-cols-1 gap-3 rounded-box bg-brand-mist p-4 @sm:grid-cols-2 @2xl:grid-cols-3">
+        <div className="grid grid-cols-1 gap-x-5 gap-y-4 border-t border-brand-ink/10 pt-4 @sm:grid-cols-2 @2xl:grid-cols-3">
           {supported.map(([key, label]) => {
             const amount = key === "minPrice" || key === "maxPrice";
             return (

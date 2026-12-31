@@ -1,14 +1,19 @@
+/**
+ * Three-step product catalog connection workflow: configure the store endpoint,
+ * map product fields, and review sync settings before saving.
+ */
 import { useEffect, useRef, useState } from "react";
 import { ArrowRight, Check, FileUp, PlugZap } from "lucide-react";
 import { clsx } from "clsx";
 import {
+  FormActions,
+  FormSection,
+  Notice,
+  Spinner,
+  Stepper,
   buttonGhost,
   buttonPrimary,
   buttonSecondary,
-  Notice,
-  Panel,
-  PanelHeader,
-  Spinner,
 } from "@/app/features/console/ui/consoleUi";
 import { useApiErrorHandler } from "@/app/shared/hooks/useApiErrorHandler";
 import { isAbortError, toApiError } from "@/app/shared/utils/errors/apiError";
@@ -217,7 +222,11 @@ export function CatalogEditor({
   };
 
   const browse = (
-    <button className={buttonGhost} type="button" onClick={() => file.current?.click()}>
+    <button
+      className={clsx(buttonGhost, "-ml-2.5 sm:ml-0")}
+      type="button"
+      onClick={() => file.current?.click()}
+    >
       <FileUp aria-hidden size={16} /> Load JSON
     </button>
   );
@@ -251,24 +260,30 @@ export function CatalogEditor({
       }}
     >
       <fieldset
-        className="grid min-w-0 items-start gap-4 xl:grid-cols-[minmax(0,1.85fr)_minmax(19rem,1fr)]"
+        className="grid min-w-0 items-start gap-8 xl:grid-cols-[minmax(0,1.85fr)_minmax(19rem,1fr)]"
         disabled={busy}
       >
         <legend className="sr-only">Catalog settings</legend>
-        <Panel className="min-w-0">
-          <PanelHeader
-            title={saved ? "Edit connection" : "Connect a store"}
-            actions={
-              <>
-                {onCancel && (
-                  <button type="button" onClick={onCancel} className={buttonGhost}>
-                    Cancel
-                  </button>
-                )}
-                {step === 0 && browse}
-              </>
-            }
-          />
+        <div className="min-w-0 space-y-6">
+          <div className="flex flex-wrap items-center justify-between gap-3">
+            <div>
+              <h2 className="text-base font-semibold tracking-[-0.015em] text-brand-ink">
+                {saved ? "Edit connection" : "Connect a store"}
+              </h2>
+              <p className="mt-0.5 text-xs text-brand-ink-muted">
+                Configure your catalog endpoint, map product fields, and verify imported offers.
+              </p>
+            </div>
+            <div className="flex flex-wrap items-center gap-2">
+              {onCancel && (
+                <button type="button" onClick={onCancel} className={buttonGhost}>
+                  Cancel
+                </button>
+              )}
+              {step === 0 && browse}
+            </div>
+          </div>
+
           <input
             type="file"
             accept=".json,application/json"
@@ -281,49 +296,23 @@ export function CatalogEditor({
               if (selected) void loadFile(selected);
             }}
           />
-          {failure && (
-            <div className="p-4">
-              <InlineError>{failure}</InlineError>
-            </div>
-          )}
-          <nav
-            aria-label="Connection setup"
-            className="flex border-b border-brand-ink/10 px-3 sm:px-5"
-          >
-            {steps.map((name, i) => (
-              <button
-                key={name}
-                type="button"
-                onClick={() => move(i)}
-                aria-current={step === i ? "step" : undefined}
-                className={clsx(
-                  "flex flex-1 items-center justify-center gap-1.5 border-b-2 py-3 text-xs font-medium sm:gap-2 sm:text-sm",
-                  step === i
-                    ? "border-brand-teal text-brand-ink"
-                    : "border-transparent text-brand-ink-muted hover:bg-brand-mist",
-                )}
-              >
-                <span
-                  aria-hidden
-                  className={clsx(
-                    "hidden size-5 items-center justify-center rounded-full text-xs sm:flex",
-                    step === i ? "bg-primary-700 text-white" : "bg-brand-wash",
-                  )}
-                >
-                  {i + 1}
-                </span>
-                {name}
-              </button>
-            ))}
-          </nav>
-          <div hidden={step !== 0}>
+
+          <Stepper
+            ariaLabel="Connection setup"
+            steps={steps}
+            current={step}
+            onSelect={(index) => move(index)}
+            className="border-b border-brand-ink/10 pb-5"
+          />
+
+          {failure && <InlineError>{failure}</InlineError>}
+
+          <div hidden={step !== 0} className="space-y-6">
             {loaded && (
-              <div className="px-5 pt-4">
-                <Notice>
-                  Settings loaded locally. Check the store address and credential before sending a
-                  request.
-                </Notice>
-              </div>
+              <Notice>
+                Settings loaded locally. Check the store address and credential before sending a
+                request.
+              </Notice>
             )}
             <ConnectionFields
               draft={draft}
@@ -337,6 +326,7 @@ export function CatalogEditor({
               }}
             />
           </div>
+
           {step === 1 && (
             <MappingFields
               mapping={draft.mapping}
@@ -346,77 +336,101 @@ export function CatalogEditor({
               update={(patch) => update({ mapping: { ...draft.mapping, ...patch } })}
             />
           )}
+
           {step === 2 && (
-            <div className="space-y-4 p-5">
-              <div className="space-y-1.5 text-sm wrap-anywhere">
-                <h3 className="font-semibold">{draft.name || "Unnamed connection"}</h3>
-                <p className="font-receipt text-xs text-brand-ink-muted">
-                  {draft.baseUrl.replace(/\/$/, "")}
-                  {draft.productsPath}
-                </p>
-                <p className="text-brand-ink-muted">
-                  {draft.isEnabled ? (
-                    <>
-                      {draft.productDetailPath?.trim()
-                        ? "Live checks enabled"
-                        : "No product detail endpoint"}{" "}
-                      ·{" "}
-                      {draft.queryParameters.search?.trim()
-                        ? "Live search enabled"
-                        : "Stored search only"}
-                    </>
-                  ) : (
-                    "Live requests paused"
-                  )}
-                </p>
+            <FormSection
+              title="Review and sync schedule"
+              description="Verify your connection details and choose how often Cortex imports updates."
+            >
+              <div className="space-y-5">
+                <div className="space-y-1 border-b border-brand-ink/10 pb-4 text-sm wrap-anywhere">
+                  <h3 className="font-semibold text-brand-ink">
+                    {draft.name || "Unnamed connection"}
+                  </h3>
+                  <p className="font-receipt text-xs text-brand-ink-muted">
+                    {draft.baseUrl.replace(/\/$/, "")}
+                    {draft.productsPath}
+                  </p>
+                  <p className="text-xs text-brand-ink-muted">
+                    {draft.isEnabled ? (
+                      <>
+                        {draft.productDetailPath?.trim()
+                          ? "Live checks enabled"
+                          : "No product detail endpoint"}{" "}
+                        ·{" "}
+                        {draft.queryParameters.search?.trim()
+                          ? "Live search enabled"
+                          : "Stored search only"}
+                      </>
+                    ) : (
+                      "Live requests paused"
+                    )}
+                  </p>
+                </div>
+
+                <InputField
+                  type="number"
+                  label="Sync interval (minutes)"
+                  min={5}
+                  max={10080}
+                  hint="Between 5 minutes and 7 days."
+                  value={draft.syncIntervalMinutes || ""}
+                  error={errors.interval}
+                  className="max-w-44"
+                  onChange={(e) => update({ syncIntervalMinutes: Number(e.target.value) })}
+                />
+
+                <label className="flex cursor-pointer items-start gap-2.5 text-[13px] text-brand-ink">
+                  <input
+                    type="checkbox"
+                    checked={draft.isEnabled}
+                    className="mt-0.5 size-4 rounded border-brand-ink/25 accent-primary-700"
+                    onChange={(e) => update({ isEnabled: e.target.checked })}
+                  />
+                  <span>
+                    <span className="font-medium">Enable sync and live requests</span>
+                    <span className="mt-0.5 block text-xs text-brand-ink-muted">
+                      {draft.isEnabled
+                        ? "Saving starts an import. Each complete sync retires products missing from the store."
+                        : "The connection stays paused. Any previously imported products remain available."}
+                    </span>
+                  </span>
+                </label>
+
+                {!preview && (
+                  <Notice>
+                    {reusable
+                      ? "Previewing needs the credential again. Leave it blank to save with the existing one."
+                      : "Preview the mapping before you save to check prices and inventory."}
+                  </Notice>
+                )}
+                {preview?.errors.length ? (
+                  <Notice tone="warning">
+                    The preview contains rejected items. Check the mapping before importing.
+                  </Notice>
+                ) : null}
+                <div>{previewButton}</div>
               </div>
-              <InputField
-                type="number"
-                label="Sync interval (minutes)"
-                min={5}
-                max={10080}
-                hint="Between 5 minutes and 7 days."
-                value={draft.syncIntervalMinutes || ""}
-                error={errors.interval}
-                onChange={(e) => update({ syncIntervalMinutes: Number(e.target.value) })}
-              />
-              <label className="flex items-center gap-2 text-sm font-medium">
-                <input
-                  type="checkbox"
-                  checked={draft.isEnabled}
-                  className="size-4 accent-primary-700"
-                  onChange={(e) => update({ isEnabled: e.target.checked })}
-                />{" "}
-                Enable sync and live requests
-              </label>
-              <p className="text-sm text-brand-ink-muted">
-                {draft.isEnabled
-                  ? "Saving starts an import. Each complete sync retires products missing from the store."
-                  : "The connection stays paused. Any previously imported products remain available."}
-              </p>
-              {!preview && (
-                <Notice>
-                  {reusable
-                    ? "Previewing needs the credential again. Leave it blank to save with the existing one."
-                    : "Preview the mapping before you save to check prices and inventory."}
-                </Notice>
-              )}
-              {preview?.errors.length ? (
-                <Notice tone="warning">
-                  The preview contains rejected items. Check the mapping before importing.
-                </Notice>
-              ) : null}
-              {previewButton}
-            </div>
+            </FormSection>
           )}
-          <div className="flex flex-wrap items-center justify-between gap-3 border-t border-brand-ink/10 p-4">
-            {step === 0 ? (
-              test
-            ) : (
-              <button type="button" className={buttonSecondary} onClick={() => move(step - 1)}>
-                Back
-              </button>
-            )}
+
+          {sample && step === 0 && (
+            <p className="text-xs font-medium text-status-success-text" role="status">
+              Connection successful. Review the field mapping next.
+            </p>
+          )}
+
+          <FormActions
+            leading={
+              step === 0 ? (
+                test
+              ) : (
+                <button type="button" className={buttonSecondary} onClick={() => move(step - 1)}>
+                  Back
+                </button>
+              )
+            }
+          >
             {step === 0 ? (
               <button type="button" className={buttonPrimary} onClick={() => move(1)}>
                 Map fields <ArrowRight aria-hidden size={15} />
@@ -436,23 +450,18 @@ export function CatalogEditor({
                 {saved ? "Save changes" : "Connect catalog"}
               </button>
             )}
-          </div>
-          {sample && step === 0 && (
-            <p className="px-4 pb-4 text-sm text-status-success-text" role="status">
-              Connection successful. Review the field mapping next.
-            </p>
-          )}
-        </Panel>
+          </FormActions>
+        </div>
         <aside
           className={clsx(
-            "min-w-0 space-y-4 xl:sticky xl:top-5 xl:max-h-[calc(100dvh-3rem)] xl:overflow-y-auto",
+            "min-w-0 space-y-4 border-t border-brand-ink/10 pt-6 xl:sticky xl:top-6 xl:max-h-[calc(100dvh-3rem)] xl:overflow-y-auto xl:border-t-0 xl:border-l xl:border-brand-ink/10 xl:pt-0 xl:pl-8",
             step === 2 && preview && "order-first xl:order-last",
           )}
         >
           {preview && <PreviewPanel preview={preview} />}
           {step === 2 && !preview && (
-            <Panel className="space-y-2 p-5 text-sm wrap-anywhere">
-              <h3 className="font-semibold">Import settings</h3>
+            <div className="space-y-2 text-[13px] wrap-anywhere">
+              <h3 className="text-sm font-semibold text-brand-ink">Import settings</h3>
               <p className="text-brand-ink-muted">
                 {draft.sourceType === "RestApi" ? "REST API" : "JSON feed"} ·{" "}
                 {draft.pagination.type === "None"
@@ -460,20 +469,20 @@ export function CatalogEditor({
                   : draft.pagination.type + " pagination"}
               </p>
               <p>
-                Products · <code>{draft.mapping.itemsPath || "Root array"}</code>
+                Products · <code className="font-receipt text-xs">{draft.mapping.itemsPath || "Root array"}</code>
               </p>
               <p>
-                Product ID · <code>{draft.mapping.externalId || "Missing"}</code>
+                Product ID · <code className="font-receipt text-xs">{draft.mapping.externalId || "Missing"}</code>
               </p>
               <p>
-                Product name · <code>{draft.mapping.name || "Missing"}</code>
+                Product name · <code className="font-receipt text-xs">{draft.mapping.name || "Missing"}</code>
               </p>
               {draft.mapping.variantsPath && (
                 <p>
-                  Variants · <code>{draft.mapping.variantsPath}</code>
+                  Variants · <code className="font-receipt text-xs">{draft.mapping.variantsPath}</code>
                 </p>
               )}
-            </Panel>
+            </div>
           )}
           {step !== 2 && (
             <SamplePanel

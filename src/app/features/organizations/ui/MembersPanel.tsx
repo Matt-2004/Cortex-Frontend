@@ -26,13 +26,11 @@ import {
   EmptyTableRow,
   ErrorState,
   Notice,
-  Panel,
-  PanelHeader,
   RoleBadge,
   SearchInput,
   SkeletonRows,
   ConsoleDate,
-  inputLook,
+  inputCompact,
   mutedText,
   rowLook,
   tableLook,
@@ -110,7 +108,9 @@ export const MembersPanel = ({
     (signal: AbortSignal) => organizationsApi.members(organizationId, signal),
     [organizationId],
   );
-  const { resource, retry } = useResource(load);
+  const { resource, retry } = useResource(load, {
+    cacheKey: `org:${organizationId}:members`,
+  });
 
   const [query, setQuery] = useState("");
   const [role, setRole] = useState<OrganizationRole | null>(null);
@@ -141,7 +141,7 @@ export const MembersPanel = ({
   };
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="max-w-5xl space-y-4">
       {!manageable && (
         <Notice>
           You are a member of {organizationName}. Owners and admins invite
@@ -156,71 +156,67 @@ export const MembersPanel = ({
           onRetry={retry}
         />
       ) : (
-        <>
-          <MembersTable
-            loading={resource.status === "loading"}
-            header={
-              <PanelHeader
-                title="Members"
-                count={total}
-                description={
-                  filtering && total !== null
-                    ? `Showing ${visible.length} of ${total}`
-                    : undefined
-                }
-                actions={
-                  <>
-                    <SearchInput
-                      label="Search members"
-                      placeholder="Search name or email"
-                      value={query}
-                      onChange={setQuery}
-                      className="sm:w-60"
-                    />
-                    <select
-                      aria-label="Filter by role"
-                      value={role ?? ""}
-                      onChange={(event) =>
-                        setRole(
-                          event.target.value
-                            ? Number(event.target.value)
-                            : null,
-                        )
-                      }
-                      className={clsx(inputLook, "w-full pr-8 sm:w-32")}
-                    >
-                      <option value="">All roles</option>
-                      {ROLE_FILTERS.map((entry) => (
-                        <option key={entry.value} value={entry.value}>
-                          {entry.label}
-                        </option>
-                      ))}
-                    </select>
-                  </>
-                }
-              />
-            }
-            members={visible}
-            organizationId={organizationId}
-            isSelf={isSelf}
-            canEdit={(member) => canEditMember(viewerRole, member.role)}
-            empty={
-              filtering ? (
-                <EmptyTableRow colSpan={7} title="No one matches">
-                  <button
-                    type="button"
-                    onClick={clear}
-                    className="font-medium text-primary-700 underline decoration-current/30 underline-offset-4 hover:decoration-current"
-                  >
-                    Clear filters
-                  </button>
-                </EmptyTableRow>
-              ) : (
-                <EmptyTableRow colSpan={7} title="No people yet" />
-              )
-            }
-          />
-        </>
+        <MembersTable
+          loading={resource.status === "loading"}
+          header={
+            <div className="mb-3 flex flex-wrap items-center justify-between gap-3">
+              <p className="text-xs text-brand-ink-subtle tabular-nums">
+                {total === null
+                  ? "Loading members…"
+                  : filtering
+                    ? `Showing ${visible.length.toLocaleString()} of ${total.toLocaleString()} member${total === 1 ? "" : "s"}`
+                    : `${total.toLocaleString()} member${total === 1 ? "" : "s"}`}
+              </p>
+              <div className="flex flex-wrap items-center gap-2">
+                <SearchInput
+                  label="Search members"
+                  placeholder="Search name or email"
+                  value={query}
+                  onChange={setQuery}
+                  className="sm:w-60"
+                />
+                <select
+                  aria-label="Filter by role"
+                  value={role ?? ""}
+                  onChange={(event) =>
+                    setRole(
+                      event.target.value
+                        ? Number(event.target.value)
+                        : null,
+                    )
+                  }
+                  className={clsx("console-select", inputCompact, "w-full pr-8 sm:w-32")}
+                >
+                  <option value="">All roles</option>
+                  {ROLE_FILTERS.map((entry) => (
+                    <option key={entry.value} value={entry.value}>
+                      {entry.label}
+                    </option>
+                  ))}
+                </select>
+              </div>
+            </div>
+          }
+          members={visible}
+          organizationId={organizationId}
+          isSelf={isSelf}
+          canEdit={(member) => canEditMember(viewerRole, member.role)}
+          empty={
+            filtering ? (
+              <EmptyTableRow colSpan={7} title="No one matches">
+                <button
+                  type="button"
+                  onClick={clear}
+                  className="font-medium text-primary-700 hover:underline underline-offset-4"
+                >
+                  Clear filters
+                </button>
+              </EmptyTableRow>
+            ) : (
+              <EmptyTableRow colSpan={7} title="No people yet" />
+            )
+          }
+        />
       )}
     </div>
   );
@@ -244,9 +240,10 @@ const MembersTable = ({
   empty: React.ReactNode;
   header: React.ReactNode;
 }) => (
-  <Panel className="overflow-hidden">
+  <div>
     {header}
-    <table className={clsx(tableLook, "table-fixed")}>
+    <div className="overflow-x-auto border-t border-brand-ink/10">
+      <table className={clsx(tableLook, "table-fixed")}>
       <caption className="sr-only">People in this organization</caption>
       <thead>
         <tr>
@@ -367,5 +364,6 @@ const MembersTable = ({
           ))}
       </tbody>
     </table>
-  </Panel>
+    </div>
+  </div>
 );

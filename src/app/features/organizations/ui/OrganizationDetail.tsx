@@ -71,7 +71,9 @@ const Organization = ({ organizationId }: { organizationId: string }) => {
     },
     [organizationId],
   );
-  const { resource, reload, retry } = useResource(load);
+  const { resource, reload, retry } = useResource(load, {
+    cacheKey: `org:${organizationId}:detail`,
+  });
   const { refresh } = useOrganizationAccess();
   useOpenedOrganization(resource.status === "ready" ? resource.data.id : undefined);
 
@@ -177,8 +179,8 @@ const Organization = ({ organizationId }: { organizationId: string }) => {
               className={clsx(
                 "-mb-px shrink-0 border-b-2 px-2 pb-2.5 text-sm font-medium whitespace-nowrap transition-colors duration-150",
                 current === id
-                  ? "border-brand-teal text-brand-ink"
-                  : "border-transparent text-brand-ink-muted hover:border-brand-ink/20 hover:text-brand-ink",
+                  ? "border-primary-700 text-brand-ink"
+                  : "border-transparent text-brand-ink-muted hover:border-brand-ink/15 hover:text-brand-ink",
               )}
             >
               {label}
@@ -230,26 +232,26 @@ const Organization = ({ organizationId }: { organizationId: string }) => {
 /** Also the Suspense fallback while the route's id resolves. */
 export const OrganizationDetailSkeleton = () => (
   <div role="status" aria-label="Loading organization">
-    <div className="border-b border-brand-ink/10 bg-brand-wash">
-      <Container className="pt-5 sm:pt-6">
-        <Skeleton className="mb-2 h-3 w-40" />
-        <div className="flex items-center gap-3">
-          <Skeleton className="h-10 w-10 rounded-box" />
-          <div>
-            <Skeleton className="h-7 w-56 max-w-full" />
-            <Skeleton className="mt-2 h-4 w-32" />
+      <div className="border-b border-brand-ink/10 bg-white">
+        <Container className="pt-5 sm:pt-6">
+          <Skeleton className="mb-2 h-3 w-40" />
+          <div className="flex items-center gap-3">
+            <Skeleton className="h-9 w-9 rounded-control" />
+            <div>
+              <Skeleton className="h-6 w-52 max-w-full" />
+              <Skeleton className="mt-2 h-3.5 w-32" />
+            </div>
           </div>
-        </div>
-        <div className="mt-4 flex gap-5 pb-2.5">
-          <Skeleton className="h-4 w-16" />
-          <Skeleton className="h-4 w-20" />
-          <Skeleton className="h-4 w-16" />
-          <Skeleton className="h-4 w-12" />
-        </div>
+          <div className="mt-4 flex gap-5 pb-2.5">
+            <Skeleton className="h-4 w-16" />
+            <Skeleton className="h-4 w-20" />
+            <Skeleton className="h-4 w-16" />
+            <Skeleton className="h-4 w-12" />
+          </div>
+        </Container>
+      </div>
+      <Container className="py-6">
+        <Skeleton className="h-40 w-full rounded-box" />
       </Container>
-    </div>
-    <Container className="py-6">
-      <Skeleton className="h-40 w-full rounded-card" />
-    </Container>
   </div>
 );

@@ -43,7 +43,7 @@ export const CHATBOT_LIMITS = {
  * ever painted inside the preview.
  */
 export const COLOR_PRESETS: { label: string; value: string }[] = [
-  { label: "Teal", value: "#00ab8f" },
+  { label: "Cortex Teal", value: "#006d5b" },
   { label: "Blue", value: "#2563eb" },
   { label: "Green", value: "#15803d" },
   { label: "Rust", value: "#c2410c" },

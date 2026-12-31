@@ -12,7 +12,7 @@ export const destinations = {
   "/console": "Overview",
   "/console/knowledge": "Knowledge base",
   "/console/catalog": "Product catalog",
-  "/console/chat": "Chat",
+  "/console/chat": "AI Playground",
   "/console/widget": "Widget",
   "/console/integration": "Integration",
   "/console/organizations": "Organizations",
@@ -44,7 +44,7 @@ export type Settings = z.infer<typeof schema>;
 export const defaults: Settings = {
   name: "", photo: "", locale: "default",
   theme: "Light", size: "Default", compact: false, collapse: false, resume: false,
-  clock: "Off", analytics: true, shortcuts: true, modifier: "Alt + Shift",
+  clock: "Off", analytics: false, shortcuts: true, modifier: "Alt + Shift",
   keys: ["1", "2", "3", "4", "5", "6", "7", "s"],
 };
 

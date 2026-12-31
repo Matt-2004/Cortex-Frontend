@@ -1,7 +1,9 @@
 /**
- * Renders unified AI responses from `POST /api/ai/process` inside a chat
- * message: product/entity recommendation cards, policy RAG answers with
- * clickable citations, agentic notices, and clarification prompts.
+ * Renders unified AI responses from `POST /api/ai/process` inside the AI
+ * Playground: grounded policy answers with clickable citations, dynamic
+ * recommendation cards, transparent agentic notices, and clarification prompts.
+ * Technical telemetry (cache/latency/stage) is kept out of the default view
+ * via progressive disclosure in the Playground's Developer Inspector.
  */
 "use client";
 
@@ -58,7 +60,7 @@ const CitedAnswerText = ({
             type="button"
             onClick={() => onCite(n)}
             aria-label={`Show source ${n}`}
-            className="mx-0.5 inline-flex h-4 min-w-4 -translate-y-0.5 items-center justify-center rounded-badge bg-primary-100 px-1 align-middle text-[10px] font-semibold text-primary-800 hover:bg-primary-200"
+            className="mx-0.5 inline-flex h-4 min-w-4 -translate-y-0.5 items-center justify-center rounded-badge bg-brand-ink/[0.08] px-1 align-middle text-[10px] font-semibold text-brand-ink transition-colors hover:bg-primary-700 hover:text-white"
           >
             {n}
           </button>
@@ -132,25 +134,18 @@ const RecommendationCard = ({ item }: { item: RecommendationItem }) => {
     "review_count",
   ]);
   const thumb = item.image_url || item.image_urls?.[0] || null;
-  const matchScore =
-    typeof item.score === "number"
-      ? item.score
-      : typeof item.ranking_score === "number"
-        ? item.ranking_score
-        : null;
 
   return (
-    <li className="flex flex-col rounded-box border border-brand-ink/15 bg-white p-3.5 text-xs transition-colors hover:border-primary-700/40">
+    <li className="console-surface flex flex-col rounded-box border border-brand-ink/10 bg-white p-3.5 text-xs transition-colors hover:border-brand-ink/20">
       <div className="flex items-start gap-3">
         {thumb && !imageFailed && (
-          // External product images come from arbitrary website/catalog domains.
           // eslint-disable-next-line @next/next/no-img-element
           <img
             src={thumb}
             alt={item.name}
             referrerPolicy="no-referrer"
             onError={() => setImageFailed(true)}
-            className="h-14 w-14 shrink-0 rounded-control border border-brand-ink/10 object-cover"
+            className="h-12 w-12 shrink-0 rounded-control border border-brand-ink/10 object-cover"
           />
         )}
         <div className="min-w-0 flex-1">
@@ -164,7 +159,7 @@ const RecommendationCard = ({ item }: { item: RecommendationItem }) => {
                   "shrink-0 font-receipt text-xs font-semibold tabular-nums",
                   priceLabel === "Free"
                     ? "text-status-success-text"
-                    : "text-primary-700",
+                    : "text-brand-ink",
                 )}
               >
                 {priceLabel}
@@ -172,10 +167,10 @@ const RecommendationCard = ({ item }: { item: RecommendationItem }) => {
             )}
           </div>
 
-          <div className="mt-1.5 flex flex-wrap items-center gap-1.5">
+          <div className="mt-1 flex flex-wrap items-center gap-1.5">
             {item.category && <Badge tone="neutral">{item.category}</Badge>}
             {item.entity_type && (
-              <Badge tone="accent">{item.entity_type}</Badge>
+              <Badge tone="neutral">{item.entity_type}</Badge>
             )}
             {rating !== null && (
               <span className="inline-flex items-center gap-1 text-[11px] font-medium text-brand-ink-muted tabular-nums">
@@ -191,17 +186,12 @@ const RecommendationCard = ({ item }: { item: RecommendationItem }) => {
                 )}
               </span>
             )}
-            {matchScore !== null && matchScore > 0 && matchScore <= 1 && (
-              <span className="font-receipt text-[10px] text-brand-ink-subtle tabular-nums">
-                {Math.round(matchScore * 100)}% match
-              </span>
-            )}
           </div>
         </div>
       </div>
 
       {item.description && (
-        <p className="mt-2.5 line-clamp-3 leading-relaxed text-brand-ink-muted">
+        <p className="mt-2 line-clamp-3 leading-relaxed text-brand-ink-muted">
           {item.description}
         </p>
       )}
@@ -218,20 +208,20 @@ const RecommendationCard = ({ item }: { item: RecommendationItem }) => {
       )}
 
       {item.explanation && (
-        <p className="mt-2 rounded-control border border-brand-ink/10 bg-brand-mist px-2.5 py-1.5 text-[11px] leading-relaxed text-brand-ink">
+        <p className="mt-2 border-l-2 border-brand-ink/15 pl-2.5 text-[11px] leading-relaxed text-brand-ink-muted">
           {item.explanation}
         </p>
       )}
 
       {item.source_url && (
-        <div className="mt-2.5 pt-1">
+        <div className="mt-2.5 pt-0.5">
           <a
             href={item.source_url}
             target="_blank"
             rel="noreferrer"
             className="inline-flex items-center gap-1 font-medium text-primary-700 hover:underline"
           >
-            View details
+            Open product page
             <ExternalLink aria-hidden="true" className="h-3 w-3" />
           </a>
         </div>
@@ -260,9 +250,9 @@ const RecommendationSection = ({
     >
       {recs.length > 0 ? (
         <>
-          <p className="text-[15px] leading-7 text-brand-ink">
+          <p className="text-[14px] leading-relaxed text-brand-ink">
             {data.message ||
-              `Here ${recs.length === 1 ? "is 1 recommendation" : `are ${recs.length} recommendations`} for you:`}
+              `Found ${recs.length} matching recommendation${recs.length === 1 ? "" : "s"}:`}
           </p>
           <ul className="grid gap-2.5 sm:grid-cols-2">
             {recs.map((item, idx) => (
@@ -275,14 +265,14 @@ const RecommendationSection = ({
         </>
       ) : (
         <div className="flex flex-col gap-2.5">
-          <p className="text-[15px] leading-7 text-brand-ink">
+          <p className="text-[14px] leading-relaxed text-brand-ink">
             {data.message || "No matching items were found for this website."}
           </p>
           {data.suggested_relaxations &&
             data.suggested_relaxations.length > 0 && (
               <div>
                 <p className="text-xs font-medium text-brand-ink-muted">
-                  Try broadening your search:
+                  Try broadening your query:
                 </p>
                 <ul className="mt-1.5 flex flex-wrap gap-1.5">
                   {data.suggested_relaxations.map((relaxation) => (
@@ -291,7 +281,7 @@ const RecommendationSection = ({
                         type="button"
                         onClick={() => onSuggestionClick?.(relaxation)}
                         disabled={!onSuggestionClick}
-                        className="rounded-full border border-brand-ink/15 bg-brand-mist px-3 py-1 text-xs text-brand-ink transition-colors hover:border-primary-700/50 hover:bg-white disabled:cursor-default"
+                        className="rounded-control border border-brand-ink/15 bg-brand-mist px-2.5 py-1 text-xs text-brand-ink transition-colors hover:border-brand-ink/30 hover:bg-white disabled:cursor-default"
                       >
                         {relaxation}
                       </button>
@@ -349,7 +339,7 @@ const PolicyCitations = ({
       onClick={onToggle}
       aria-expanded={showSources}
       aria-controls={`${messageId}-policy-sources`}
-      className="inline-flex items-center gap-1.5 rounded-full border border-brand-ink/10 bg-brand-mist px-3 py-1.5 font-medium text-brand-ink-muted hover:bg-brand-wash hover:text-brand-ink"
+      className="inline-flex items-center gap-1.5 rounded-control border border-brand-ink/12 bg-brand-mist/70 px-2.5 py-1 font-medium text-brand-ink-muted transition-colors hover:border-brand-ink/25 hover:text-brand-ink"
     >
       <BookOpen aria-hidden="true" className="size-3.5" />
       {sources.length} source{sources.length === 1 ? "" : "s"}
@@ -376,12 +366,12 @@ const PolicyCitations = ({
             className={clsx(
               "rounded-control border bg-white px-3 py-2 transition-colors",
               citedSource === num
-                ? "border-primary-700/60"
+                ? "border-primary-700"
                 : "border-brand-ink/10",
             )}
           >
             <div className="flex flex-wrap items-center gap-2 font-medium text-brand-ink">
-              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-badge bg-primary-100 px-1 text-[10px] font-semibold text-primary-800">
+              <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-badge bg-brand-ink/[0.08] px-1 text-[10px] font-semibold text-brand-ink">
                 {num}
               </span>
               <span className="truncate">
@@ -459,7 +449,7 @@ export const UnifiedChatResponse = ({
       status !== "error")
   ) {
     return (
-      <p className="text-[15px] leading-7 whitespace-pre-wrap text-brand-ink">
+      <p className="text-[14px] leading-relaxed whitespace-pre-wrap text-brand-ink">
         {intent.message ||
           pipeline.message ||
           "Could you clarify what you are looking for?"}
@@ -481,7 +471,7 @@ export const UnifiedChatResponse = ({
         : "This capability is not implemented yet";
     return (
       <Notice tone="info">
-        <p className="font-medium">{heading}</p>
+        <p className="text-xs font-semibold">{heading}</p>
         {pipeline.message && (
           <p className="mt-1 text-xs leading-relaxed opacity-90">
             {pipeline.message}
@@ -514,7 +504,7 @@ export const UnifiedChatResponse = ({
     if (status === "context_required") {
       return (
         <Notice tone="warning">
-          <p className="font-medium">Knowledge base required</p>
+          <p className="text-xs font-semibold">Knowledge base required</p>
           <p className="mt-1 text-xs leading-relaxed">
             {pipeline.message ||
               "Upload policy documents or crawl your website in Knowledge base first."}
@@ -534,8 +524,8 @@ export const UnifiedChatResponse = ({
       const sources = pipeline.data.sources ?? [];
       const sourceNumbers = new Set(sources.map((s, idx) => s.n ?? idx + 1));
       return (
-        <div className="flex flex-col gap-2">
-          <p className="text-[15px] leading-7 whitespace-pre-wrap text-brand-ink">
+        <div className="flex flex-col gap-2.5">
+          <p className="text-[14px] leading-relaxed whitespace-pre-wrap text-brand-ink">
             <CitedAnswerText
               text={pipeline.data.answer}
               sourceNumbers={sourceNumbers}
@@ -575,7 +565,7 @@ export const UnifiedChatResponse = ({
   }
 
   return (
-    <p className="text-[15px] leading-7 whitespace-pre-wrap text-brand-ink">
+    <p className="text-[14px] leading-relaxed whitespace-pre-wrap text-brand-ink">
       {pipeline.message || intent.message || "Response received."}
     </p>
   );

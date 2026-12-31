@@ -4,6 +4,7 @@
  * so mounted console screens immediately stop firing further API requests.
  */
 
+import { clearConsoleCache } from "@/app/features/console/cache/consoleCache";
 import { safeReturnTo, withReturnTo } from "@/app/shared/utils/returnTo";
 
 export const SIGN_IN_PATH = "/auth/login";
@@ -44,6 +45,7 @@ export function redirectToLoginOnUnauthorized(): boolean {
   if (redirecting) return true;
 
   redirecting = true;
+  clearConsoleCache();
   window.location.replace(sessionEndedSignInPath());
   return true;
 }

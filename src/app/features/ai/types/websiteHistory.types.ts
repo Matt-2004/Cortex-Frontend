@@ -17,6 +17,7 @@ export interface CrawledWebsiteItem {
   root_url: string;
   domain?: string | null;
   status: WebsiteCrawlStatus | string;
+  updated_at?: string | null;
 }
 
 /** Raw response shape from GET /documents?organization_id=<uuid> (or .NET proxy). */

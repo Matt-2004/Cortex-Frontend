@@ -1,3 +1,7 @@
+/**
+ * Default chatbot settings used when an organization creates its widget for
+ * the first time. Suggested questions start empty until explicitly configured.
+ */
 import { CHATBOT_LIMITS, type ChatbotSettings } from "../types/chatbot.types";
 
 export const defaultChatbotSettings = (
@@ -5,16 +9,13 @@ export const defaultChatbotSettings = (
 ): ChatbotSettings => ({
   name: "Assistant",
   welcomeMessage:
-    `Hi, I'm ${organizationName}'s assistant. Ask me about our products, shipping or returns.`.slice(
+    `Hi, I'm ${organizationName}'s assistant. How can I help you today?`.slice(
       0,
       CHATBOT_LIMITS.welcomeMessageMax,
     ),
-  primaryColor: "#00ab8f",
+  primaryColor: "#006d5b",
   position: "bottom-right",
   allowedOrigins: "",
   isEnabled: true,
-  suggestedQuestions: [
-    "How long does shipping take?",
-    "What is your return policy?",
-  ],
+  suggestedQuestions: [],
 });

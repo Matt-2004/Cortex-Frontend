@@ -10,6 +10,13 @@
 
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
+  fetchCached,
+  getCached,
+  invalidateCache,
+  setCached,
+  subscribeCache,
+} from "@/app/features/console/cache/consoleCache";
+import {
   isAbortError,
   toApiError,
   type ApiError,
@@ -21,6 +28,7 @@ import {
   isActiveCrawlStatus,
   type CrawledWebsiteItem,
   type StartWebsiteCrawlResponse,
+  type WebsiteCatalogResult,
   type WebsiteStatusDetails,
 } from "../types/websiteHistory.types";
 
@@ -62,11 +70,19 @@ export function useCrawledWebsites(
   organizationId: string | null,
   enabled = true,
 ): CrawledWebsitesController {
-  const [listState, setListState] = useState<WebsiteListState>({
-    status: "loading",
-  });
-  const [catalogAvailable, setCatalogAvailable] = useState(true);
-  const [websites, setWebsites] = useState<CrawledWebsiteItem[]>([]);
+  const initialCache = organizationId
+    ? getCached<WebsiteCatalogResult>(`org:${organizationId}:websites`)
+    : null;
+
+  const [listState, setListState] = useState<WebsiteListState>(() =>
+    !organizationId || initialCache ? { status: "ready" } : { status: "loading" },
+  );
+  const [catalogAvailable, setCatalogAvailable] = useState(
+    () => initialCache?.data.catalogAvailable ?? true,
+  );
+  const [websites, setWebsites] = useState<CrawledWebsiteItem[]>(
+    () => initialCache?.data.websites ?? [],
+  );
   const [detailsById, setDetailsById] = useState<
     Record<string, WebsiteDetailsState>
   >({});
@@ -76,7 +92,10 @@ export function useCrawledWebsites(
 
   // Guard every async write against stale organization responses and duplicate calls.
   const activeOrgRef = useRef<string | null>(organizationId);
-  const loadedOrgRef = useRef<string | null>(null);
+  const loadedOrgRef = useRef<string | null>(
+    initialCache?.fresh && organizationId ? organizationId : null,
+  );
+  const catalogAvailableRef = useRef(catalogAvailable);
   const detailsByIdRef = useRef<Record<string, WebsiteDetailsState>>({});
   const listAbortRef = useRef<AbortController | null>(null);
   const detailsAbortRef = useRef<Map<string, AbortController>>(new Map());
@@ -152,21 +171,32 @@ export function useCrawledWebsites(
   const upsertWebsite = useCallback((entry: CrawledWebsiteItem) => {
     setWebsites((prev) => {
       const idx = prev.findIndex((w) => w.website_id === entry.website_id);
-      if (idx === -1) return [entry, ...prev];
-      const existing = prev[idx];
-      const updated: CrawledWebsiteItem = {
-        website_id: entry.website_id,
-        root_url: entry.root_url || existing.root_url,
-        domain: deriveDomain(
-          entry.domain || existing.domain,
-          entry.root_url || existing.root_url,
-          entry.website_id,
-        ),
-        status: entry.status,
-      };
-      const copy = [...prev];
-      copy[idx] = updated;
-      return copy;
+      let next: CrawledWebsiteItem[];
+      if (idx === -1) {
+        next = [entry, ...prev];
+      } else {
+        const existing = prev[idx];
+        const updated: CrawledWebsiteItem = {
+          website_id: entry.website_id,
+          root_url: entry.root_url || existing.root_url,
+          domain: deriveDomain(
+            entry.domain || existing.domain,
+            entry.root_url || existing.root_url,
+            entry.website_id,
+          ),
+          status: entry.status,
+        };
+        next = [...prev];
+        next[idx] = updated;
+      }
+      const orgId = activeOrgRef.current;
+      if (orgId) {
+        setCached<WebsiteCatalogResult>(`org:${orgId}:websites`, {
+          catalogAvailable: catalogAvailableRef.current,
+          websites: next,
+        });
+      }
+      return next;
     });
   }, []);
 
@@ -257,6 +287,7 @@ export function useCrawledWebsites(
             domain: deriveDomain(details.domain, details.root_url, websiteId),
             status: details.status,
           });
+          setCached(`org:${orgId}:website-status:${websiteId}`, details);
           updateDetailsState(websiteId, { status: "ready", data: details });
 
           // Allowlist check: stop immediately unless status is genuinely in-progress.
@@ -314,20 +345,28 @@ export function useCrawledWebsites(
   }, [startPollingWebsite]);
 
   const fetchList = useCallback(
-    async (orgId: string, keepExistingOnReload: boolean) => {
+    async (orgId: string, force: boolean) => {
       listAbortRef.current?.abort();
       const controller = new AbortController();
       listAbortRef.current = controller;
 
-      if (!keepExistingOnReload) {
+      const existingCache = getCached<WebsiteCatalogResult>(
+        `org:${orgId}:websites`,
+      );
+      if (!force && !existingCache) {
         setListState({ status: "loading" });
       }
 
       try {
-        const result = await websiteHistoryApi.list(orgId, controller.signal);
+        const result = await fetchCached<WebsiteCatalogResult>(
+          `org:${orgId}:websites`,
+          (signal) => websiteHistoryApi.list(orgId, signal),
+          { force },
+        );
         if (activeOrgRef.current !== orgId || controller.signal.aborted) return;
 
         loadedOrgRef.current = orgId;
+        catalogAvailableRef.current = result.catalogAvailable;
         setCatalogAvailable(result.catalogAvailable);
         setWebsites((prev) => {
           // Merge any active polling rows so an in-flight crawl isn't lost on refresh.
@@ -340,9 +379,12 @@ export function useCrawledWebsites(
           for (const item of result.websites) {
             merged.set(item.website_id, item);
           }
-          if (keepExistingOnReload) {
+          if (force) {
             for (const item of prev) {
-              if (!merged.has(item.website_id) && activeIds.has(item.website_id)) {
+              if (
+                !merged.has(item.website_id) &&
+                activeIds.has(item.website_id)
+              ) {
                 merged.set(item.website_id, item);
               }
             }
@@ -373,29 +415,75 @@ export function useCrawledWebsites(
   // Immediately clear and abort everything when organization changes or on unmount.
   useEffect(() => {
     activeOrgRef.current = organizationId;
-    loadedOrgRef.current = null;
     stopAllWork();
-    setWebsites([]);
     detailsByIdRef.current = {};
     setDetailsById({});
     setPollingIds(new Set());
-    setCatalogAvailable(true);
 
     if (!organizationId) {
+      loadedOrgRef.current = null;
+      setWebsites([]);
+      setCatalogAvailable(true);
       setListState({ status: "ready" });
       return;
     }
 
-    setListState({ status: "loading" });
+    const cached = getCached<WebsiteCatalogResult>(
+      `org:${organizationId}:websites`,
+    );
+    if (cached) {
+      loadedOrgRef.current = cached.fresh ? organizationId : null;
+      catalogAvailableRef.current = cached.data.catalogAvailable;
+      setCatalogAvailable(cached.data.catalogAvailable);
+      setWebsites(cached.data.websites);
+      setListState({ status: "ready" });
+    } else {
+      loadedOrgRef.current = null;
+      catalogAvailableRef.current = true;
+      setCatalogAvailable(true);
+      setWebsites([]);
+      setListState({ status: "loading" });
+    }
 
     return () => {
       stopAllWork();
     };
   }, [organizationId, stopAllWork]);
 
-  // Fetch the organization's crawled website catalog when the Website tab is active.
+  // Keep list synced if another screen (e.g. Overview or Playground) populates cache.
+  useEffect(() => {
+    if (!organizationId) return;
+    const key = `org:${organizationId}:websites`;
+    return subscribeCache(key, () => {
+      if (activeOrgRef.current !== organizationId) return;
+      const hit = getCached<WebsiteCatalogResult>(key);
+      if (!hit) return;
+      loadedOrgRef.current = hit.fresh ? organizationId : loadedOrgRef.current;
+      catalogAvailableRef.current = hit.data.catalogAvailable;
+      setCatalogAvailable(hit.data.catalogAvailable);
+      setWebsites(hit.data.websites);
+      setListState({ status: "ready" });
+    });
+  }, [organizationId]);
+
+  // Fetch the organization's crawled website catalog when enabled.
   useEffect(() => {
     if (!enabled || !organizationId) return;
+    const cached = getCached<WebsiteCatalogResult>(
+      `org:${organizationId}:websites`,
+    );
+    if (cached) {
+      catalogAvailableRef.current = cached.data.catalogAvailable;
+      setCatalogAvailable(cached.data.catalogAvailable);
+      setWebsites(cached.data.websites);
+      setListState({ status: "ready" });
+      if (cached.fresh) {
+        loadedOrgRef.current = organizationId;
+        return;
+      }
+      void fetchList(organizationId, true);
+      return;
+    }
     if (loadedOrgRef.current === organizationId) return;
     void fetchList(organizationId, false);
   }, [enabled, organizationId, fetchList]);
@@ -426,6 +514,19 @@ export function useCrawledWebsites(
         if (existing?.status === "loading" || existing?.status === "ready") {
           return;
         }
+        const cachedDetails = getCached<WebsiteStatusDetails>(
+          `org:${orgId}:website-status:${websiteId}`,
+        );
+        if (cachedDetails?.fresh) {
+          updateDetailsState(websiteId, {
+            status: "ready",
+            data: cachedDetails.data,
+          });
+          if (isActiveCrawlStatus(cachedDetails.data.status)) {
+            startPollingWebsite(orgId, websiteId, false);
+          }
+          return;
+        }
       }
 
       detailsAbortRef.current.get(websiteId)?.abort();
@@ -451,6 +552,7 @@ export function useCrawledWebsites(
             domain: deriveDomain(details.domain, details.root_url, websiteId),
             status: details.status,
           });
+          setCached(`org:${orgId}:website-status:${websiteId}`, details);
           updateDetailsState(websiteId, { status: "ready", data: details });
 
           if (isActiveCrawlStatus(details.status)) {
@@ -511,7 +613,8 @@ export function useCrawledWebsites(
         status: initialStatus,
       });
 
-      // Clear stale details for a re-crawled site until fresh status arrives.
+      // Clear stale details (and cached status) for a re-crawled site.
+      invalidateCache(`org:${orgId}:website-status:${accepted.website_id}`);
       deleteDetailsState(accepted.website_id);
 
       if (isActiveCrawlStatus(initialStatus)) {

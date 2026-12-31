@@ -1,6 +1,6 @@
 /**
- * Checks the session and shares the sidebar, page header and local preferences
- * across all signed-in console pages.
+ * Checks the session and shares the collapsible sidebar, page header, and
+ * local preferences across all signed-in console pages.
  */
 "use client";
 
@@ -29,6 +29,8 @@ import {
   Menu,
   MessageSquare,
   Package,
+  PanelLeftClose,
+  PanelLeftOpen,
   Settings,
   SlidersHorizontal,
   X,
@@ -46,14 +48,25 @@ import {
 } from "@/app/shared/hooks/useApiErrorHandler";
 import { redirectToLoginOnUnauthorized } from "@/app/shared/utils/API/sessionRedirect";
 import { isAbortError, toApiError } from "@/app/shared/utils/errors/apiError";
+import { clearConsoleCache } from "../cache/consoleCache";
 import { Avatar, ErrorState, Skeleton, Spinner, mutedText } from "./consoleUi";
 
-import { consoleProfile, destinations, PreferencesContext, useConsoleSettings, usePreferences } from "../hooks/useConsoleSettings";
+import {
+  consoleProfile,
+  destinations,
+  PreferencesContext,
+  useConsoleSettings,
+  usePreferences,
+} from "../hooks/useConsoleSettings";
 import { ConsoleControls, ConsoleClock } from "./ConsoleControls";
 
 const ConsoleUserContext = createContext<User | null>(null);
 
-export { useOrganizationAccess, canSeeOrganizations, type OrganizationAccess } from "./OrganizationChoice";
+export {
+  useOrganizationAccess,
+  canSeeOrganizations,
+  type OrganizationAccess,
+} from "./OrganizationChoice";
 
 /* Earlier versions saved this in the browser. Clear any leftover at logout. */
 const ACCESS_KEY = "cortex.organizationAccess";
@@ -93,9 +106,6 @@ type Session =
 
 type NavItem = { href: string; label: string; icon: LucideIcon };
 
-/**
- * Workspace and Set up stay at the top. The settings gear lives in the account row.
- */
 const NAV: { heading: string; items: NavItem[] }[] = [
   {
     heading: "Workspace",
@@ -103,11 +113,11 @@ const NAV: { heading: string; items: NavItem[] }[] = [
       { href: "/console", label: "Overview", icon: LayoutDashboard },
       { href: "/console/knowledge", label: "Knowledge base", icon: BookOpen },
       { href: "/console/catalog", label: "Product catalog", icon: Package },
-      { href: "/console/chat", label: "Chat", icon: MessageSquare },
+      { href: "/console/chat", label: "AI Playground", icon: MessageSquare },
     ],
   },
   {
-    heading: "Set up",
+    heading: "Configuration",
     items: [
       { href: "/console/widget", label: "Widget", icon: SlidersHorizontal },
       { href: "/console/integration", label: "Integration", icon: Code2 },
@@ -129,12 +139,11 @@ const ConsoleBrand = () => (
   <Link
     href="/console"
     aria-label="Cortex console"
-    className="inline-flex shrink-0 items-center gap-2.5 rounded-badge"
+    className="inline-flex min-w-0 shrink-0 items-center gap-2 rounded-control py-0.5"
   >
-    <CortexMark size={26} />
-    <span className="text-[17px] font-semibold tracking-[-0.02em]">Cortex</span>
-    <span className="rounded-badge bg-brand-wash px-1.5 py-0.5 font-receipt text-[10px] tracking-[0.1em] text-primary-800 uppercase">
-      Console
+    <CortexMark size={24} />
+    <span className="console-brand-text truncate text-[15px] font-semibold tracking-[-0.02em] text-brand-ink">
+      Cortex
     </span>
   </Link>
 );
@@ -158,7 +167,9 @@ const shortcutPaths = Object.keys(destinations);
 function useShortcut(href: string) {
   const { settings } = useConsoleSettings();
   const key = settings.keys[shortcutPaths.indexOf(href)];
-  return settings.shortcuts && key ? settings.modifier.replaceAll(" ", "") + "+" + key.toUpperCase() : null;
+  return settings.shortcuts && key
+    ? settings.modifier.replaceAll(" ", "") + "+" + key.toUpperCase()
+    : null;
 }
 
 function AccountSettings({ onNavigate }: { onNavigate: () => void }) {
@@ -171,10 +182,12 @@ function AccountSettings({ onNavigate }: { onNavigate: () => void }) {
       onClick={onNavigate}
       aria-label="Settings"
       aria-current={active ? "page" : undefined}
-      title={shortcut ? "Settings (" + shortcut + ")" : "Settings"}
+      title={shortcut ? `Settings (${shortcut})` : "Settings"}
       className={clsx(
-        "inline-flex size-9 shrink-0 items-center justify-center rounded-control transition-colors duration-150",
-        active ? "bg-brand-wash text-primary-700" : "text-brand-ink-muted hover:bg-brand-wash hover:text-brand-ink",
+        "inline-flex size-8 shrink-0 items-center justify-center rounded-control transition-colors duration-150",
+        active
+          ? "bg-brand-ink/[0.08] text-brand-ink"
+          : "text-brand-ink-muted hover:bg-brand-ink/[0.05] hover:text-brand-ink",
       )}
     >
       <Settings aria-hidden="true" className="size-4" />
@@ -187,7 +200,7 @@ function ShortcutHint({ href }: { href: string }) {
   if (!shortcut) return null;
 
   return (
-    <kbd className="ml-auto hidden shrink-0 rounded border border-brand-ink/15 px-1 font-sans text-xs text-brand-ink-muted group-hover/nav:inline group-focus-visible/nav:inline">
+    <kbd className="ml-auto hidden shrink-0 rounded-badge border border-brand-ink/12 bg-white px-1 py-0.5 font-receipt text-[10px] leading-none text-brand-ink-subtle group-hover/nav:inline group-focus-visible/nav:inline">
       {shortcut}
     </kbd>
   );
@@ -200,10 +213,10 @@ const NavList = ({
   pathname: string;
   onNavigate?: () => void;
 }) => (
-  <nav aria-label="Console" className="mt-8 mb-2 flex flex-1 flex-col gap-5">
+  <nav aria-label="Console" className="mt-4 mb-2 flex flex-1 flex-col gap-5">
     {NAV.map(({ heading, items }) => (
       <div key={heading}>
-        <h2 className="mb-1.5 px-3 text-xs font-medium tracking-[0.06em] text-brand-ink-subtle uppercase">
+        <h2 className="mb-1 px-2 text-[10.5px] font-medium tracking-[0.05em] text-brand-ink-faint uppercase">
           {heading}
         </h2>
         <ul className="flex flex-col gap-0.5">
@@ -213,21 +226,24 @@ const NavList = ({
               <li key={href}>
                 <Link
                   aria-label={label}
+                  title={label}
                   href={href}
                   onClick={onNavigate}
                   aria-current={active ? "page" : undefined}
                   className={clsx(
-                    "group/nav flex h-10 items-center gap-3 rounded-control px-3 text-sm transition-colors duration-150",
+                    "group/nav flex h-8 items-center gap-2.5 rounded-control px-2 text-[13px] transition-colors duration-150",
                     active
-                      ? "bg-brand-wash font-medium text-brand-ink"
-                      : "text-brand-ink-muted hover:bg-brand-mist hover:text-brand-ink",
+                      ? "bg-brand-ink/[0.065] font-medium text-brand-ink"
+                      : "text-brand-ink-muted hover:bg-brand-ink/[0.035] hover:text-brand-ink",
                   )}
                 >
                   <Icon
                     aria-hidden="true"
                     className={clsx(
-                      "h-4 w-4 shrink-0",
-                      active ? "text-primary-700" : "text-brand-ink-subtle",
+                      "h-4 w-4 shrink-0 transition-colors",
+                      active
+                        ? "text-brand-ink"
+                        : "text-brand-ink-faint group-hover/nav:text-brand-ink-muted",
                     )}
                   />
                   <span className="truncate">{label}</span>
@@ -243,9 +259,9 @@ const NavList = ({
 );
 
 /**
- * Frame around every console screen: a left sidebar (a drawer below lg) and
- * the session check. Each page renders its SignedIn fallback while
- * `/api/auth/me` confirms the session.
+ * Frame around every console screen: a collapsible left sidebar (drawer below lg)
+ * and session guard. Each page renders its SignedIn fallback while `/api/auth/me`
+ * confirms the session.
  */
 export const ConsoleShell = ({ children }: { children: ReactNode }) => {
   const router = useRouter();
@@ -256,7 +272,7 @@ export const ConsoleShell = ({ children }: { children: ReactNode }) => {
   const [menuOpen, setMenuOpen] = useState(false);
   const closeMenu = useCallback(() => setMenuOpen(false), []);
   const preferences = usePreferences();
-  const { settings, load } = preferences;
+  const { settings, load, update } = preferences;
   const sessionCheck = useRef<AbortController | null>(null);
 
   const loadUser = useCallback(
@@ -270,8 +286,6 @@ export const ConsoleShell = ({ children }: { children: ReactNode }) => {
         if (signal?.aborted || isAbortError(error)) return;
         const apiError = toApiError(error);
         if (apiError.status === 401 || apiError.sessionExpired) {
-          // Not signed in (or the session ended): immediately leave the console
-          // so mounted screens stop issuing further requests.
           if (!redirectToLoginOnUnauthorized()) {
             addToastMessage("info", "Sign in to open the console.");
             router.replace(sessionEndedSignInPath());
@@ -284,7 +298,6 @@ export const ConsoleShell = ({ children }: { children: ReactNode }) => {
     [addToastMessage, router, load],
   );
 
-  // The one session check: a newer run cancels the one before it.
   const checkSession = useCallback(() => {
     sessionCheck.current?.abort();
     const controller = new AbortController();
@@ -295,8 +308,6 @@ export const ConsoleShell = ({ children }: { children: ReactNode }) => {
   useEffect(() => {
     checkSession();
 
-    // Back/Forward can restore this page from the browser's memory without
-    // any request, so the proxy never sees it. Check the session again.
     const onPageShow = (event: PageTransitionEvent) => {
       if (!event.persisted) return;
       setSigningOut(false);
@@ -321,28 +332,36 @@ export const ConsoleShell = ({ children }: { children: ReactNode }) => {
       return;
     }
     sessionCheck.current?.abort();
+    clearConsoleCache();
     forgetAccess();
-    // Committed before leaving, so a copy of this page kept for Back holds
-    // no user data. A full load also empties Next's in-memory route cache.
     flushSync(() => setSession({ status: "loading" }));
     window.location.replace(SIGN_IN_PATH);
   };
 
   const user = session.status === "ready" ? session.user : null;
-
   const profile = user && consoleProfile(user, settings);
+
   const account = (
-    <div className="console-account flex items-center gap-1 border-t border-brand-ink/10 pt-4">
+    <div className="console-account flex items-center gap-1.5 border-t border-brand-ink/10 pt-3">
       {user && profile ? (
         <>
-          <Avatar name={profile.name} src={profile.avatarUrl} />
-          <div className="ml-1 min-w-0 flex-1">
-            <p title={profile.name} className="truncate text-sm leading-tight font-medium">
+          <Avatar
+            name={profile.name}
+            src={profile.avatarUrl}
+            className="h-7 w-7 text-[10px]"
+          />
+          <div className="min-w-0 flex-1">
+            <p
+              title={profile.name}
+              className="truncate text-[13px] leading-tight font-medium text-brand-ink"
+            >
               {profile.name}
             </p>
-            <p className={clsx("truncate text-xs", mutedText)}>{user.email}</p>
+            <p className={clsx("truncate text-[11px]", mutedText)}>
+              {user.email}
+            </p>
           </div>
-          <Suspense fallback={<span className="size-9 shrink-0" />}>
+          <Suspense fallback={<span className="size-8 shrink-0" />}>
             <AccountSettings onNavigate={closeMenu} />
           </Suspense>
           <button
@@ -351,7 +370,7 @@ export const ConsoleShell = ({ children }: { children: ReactNode }) => {
             disabled={signingOut}
             aria-label="Sign out"
             title="Sign out"
-            className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-control text-brand-ink-muted transition-colors duration-150 hover:bg-brand-wash hover:text-brand-ink disabled:pointer-events-none disabled:opacity-60"
+            className="inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-control text-brand-ink-muted transition-colors duration-150 hover:bg-brand-ink/[0.05] hover:text-brand-ink disabled:pointer-events-none disabled:opacity-50"
           >
             {signingOut ? (
               <Spinner />
@@ -362,22 +381,43 @@ export const ConsoleShell = ({ children }: { children: ReactNode }) => {
         </>
       ) : (
         <>
-          <Skeleton className="h-9 w-9 rounded-full" />
+          <Skeleton className="h-7 w-7 rounded-full" />
           <div className="flex-1">
             <Skeleton className="h-3.5 w-24" />
-            <Skeleton className="mt-1.5 h-3 w-32" />
+            <Skeleton className="mt-1 h-2.5 w-28" />
           </div>
         </>
       )}
     </div>
   );
 
-  const sidebar = (onNavigate?: () => void) => (
-    <div className="flex h-full flex-col px-4 py-5">
-      <div className="px-2">
+  const sidebar = (isDesktop: boolean, onNavigate?: () => void) => (
+    <div className="console-sidebar-inner flex h-full flex-col px-3 py-3.5">
+      <div className="console-sidebar-top flex h-9 items-center justify-between gap-2 px-1.5">
         <ConsoleBrand />
+        {isDesktop && user && (
+          <button
+            type="button"
+            onClick={() => update({ collapse: !settings.collapse })}
+            aria-label={
+              settings.collapse ? "Expand sidebar" : "Collapse sidebar"
+            }
+            title={settings.collapse ? "Expand sidebar" : "Collapse sidebar"}
+            className="console-collapse-btn inline-flex h-8 w-8 shrink-0 items-center justify-center rounded-control text-brand-ink-subtle transition-colors hover:bg-brand-ink/[0.05] hover:text-brand-ink"
+          >
+            {settings.collapse ? (
+              <PanelLeftOpen aria-hidden="true" className="h-4 w-4" />
+            ) : (
+              <PanelLeftClose aria-hidden="true" className="h-4 w-4" />
+            )}
+          </button>
+        )}
       </div>
-      {user && <Suspense fallback={null}><OrganizationPicker /></Suspense>}
+      {user && (
+        <Suspense fallback={null}>
+          <OrganizationPicker />
+        </Suspense>
+      )}
       <SidebarNav onNavigate={onNavigate} />
       {user && <ConsoleClock />}
       {account}
@@ -387,102 +427,116 @@ export const ConsoleShell = ({ children }: { children: ReactNode }) => {
   return (
     <OrganizationChoiceProvider key={user?.id} userId={user?.id}>
       <PreferencesContext.Provider value={preferences}>
-      {user && <Suspense fallback={null}><ConsoleControls key={user.id} id={user.id} onNavigate={closeMenu} /></Suspense>}
-      <div data-theme={settings.theme} data-size={settings.size} data-compact={settings.compact}
-        data-collapse={settings.collapse} className="cortex-theme console-theme flex h-dvh flex-col bg-white text-brand-ink lg:flex-row">
-        <a
-          href="#console-main"
-          className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-[60] focus:rounded-control focus:bg-primary-700 focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
+        {user && (
+          <Suspense fallback={null}>
+            <ConsoleControls
+              key={user.id}
+              id={user.id}
+              onNavigate={closeMenu}
+            />
+          </Suspense>
+        )}
+        <div
+          data-theme={settings.theme}
+          data-size={settings.size}
+          data-compact={settings.compact}
+          data-collapse={settings.collapse}
+          className="cortex-theme console-theme console-canvas flex h-dvh flex-col text-brand-ink lg:flex-row"
         >
-          Skip to content
-        </a>
-
-        {/* Desktop sidebar */}
-        <aside className="console-sidebar hidden w-64 shrink-0 overflow-y-auto border-r border-brand-ink/10 bg-white lg:block">
-          {sidebar()}
-        </aside>
-
-        {/* Small screens: a bar with a menu button that opens the sidebar as a drawer */}
-        <header className="flex h-14 shrink-0 items-center justify-between border-b border-brand-ink/10 bg-white px-4 lg:hidden">
-          <ConsoleBrand />
-          <button
-            type="button"
-            onClick={() => setMenuOpen(true)}
-            aria-expanded={menuOpen}
-            aria-controls="console-drawer"
-            className="inline-flex h-9 items-center gap-2 rounded-control border border-brand-ink/15 px-3 text-sm font-medium transition-colors hover:bg-brand-wash"
+          <a
+            href="#console-main"
+            className="sr-only focus:not-sr-only focus:absolute focus:top-3 focus:left-3 focus:z-[60] focus:rounded-control focus:bg-primary-700 focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-white"
           >
-            <Menu aria-hidden="true" className="h-4 w-4" />
-            Menu
-          </button>
-        </header>
+            Skip to content
+          </a>
 
-        {menuOpen && (
-          <div
-            className="fixed inset-0 z-50 lg:hidden"
-            onKeyDown={(event) => {
-              if (event.key === "Escape") setMenuOpen(false);
-            }}
-          >
+          {/* Desktop sidebar */}
+          <aside className="console-sidebar console-sidebar-surface hidden w-60 shrink-0 overflow-y-auto border-r border-brand-ink/10 lg:block">
+            {sidebar(true)}
+          </aside>
+
+          {/* Tablet / mobile header bar */}
+          <header className="console-sidebar-surface flex h-13 shrink-0 items-center justify-between border-b border-brand-ink/10 px-4 lg:hidden">
+            <ConsoleBrand />
             <button
               type="button"
-              aria-label="Close menu"
-              tabIndex={-1}
-              onClick={() => setMenuOpen(false)}
-              className="absolute inset-0 bg-black/35"
-            />
-            <aside
-              id="console-drawer"
-              aria-label="Console menu"
-              className="absolute inset-y-0 left-0 w-[min(18rem,85vw)] overflow-y-auto bg-white shadow-[16px_0_32px_-16px_rgba(18,23,42,0.35)]"
+              onClick={() => setMenuOpen(true)}
+              aria-expanded={menuOpen}
+              aria-controls="console-drawer"
+              className="inline-flex h-8 items-center gap-1.5 rounded-control border border-brand-ink/15 bg-white px-2.5 text-xs font-medium text-brand-ink transition-colors hover:bg-brand-mist"
+            >
+              <Menu aria-hidden="true" className="h-3.5 w-3.5" />
+              Menu
+            </button>
+          </header>
+
+          {menuOpen && (
+            <div
+              className="fixed inset-0 z-50 lg:hidden"
+              onKeyDown={(event) => {
+                if (event.key === "Escape") setMenuOpen(false);
+              }}
             >
               <button
                 type="button"
-                onClick={() => setMenuOpen(false)}
                 aria-label="Close menu"
-                autoFocus
-                className="absolute top-4 right-3 inline-flex h-9 w-9 items-center justify-center rounded-control text-brand-ink-muted hover:bg-brand-wash"
-              >
-                <X aria-hidden="true" className="h-4 w-4" />
-              </button>
-              {sidebar(closeMenu)}
-            </aside>
-          </div>
-        )}
-
-        <main
-          id="console-main"
-          aria-busy={session.status === "loading"}
-          className="relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto bg-brand-wash [scrollbar-gutter:stable]"
-        >
-          {session.status !== "error" && (
-            <ConsoleUserContext.Provider value={user}>
-              {children}
-            </ConsoleUserContext.Provider>
-          )}
-
-          {session.status === "error" && (
-            <Container className="py-12">
-              <ErrorState
-                title="The console could not load"
-                message={session.message}
-                onRetry={() => {
-                  setSession({ status: "loading" });
-                  checkSession();
-                }}
+                tabIndex={-1}
+                onClick={() => setMenuOpen(false)}
+                className="absolute inset-0 bg-black/35"
               />
-            </Container>
+              <aside
+                id="console-drawer"
+                aria-label="Console menu"
+                className="console-sidebar-surface absolute inset-y-0 left-0 w-[min(17rem,85vw)] overflow-y-auto border-r border-brand-ink/10 shadow-[12px_0_32px_-12px_rgba(15,23,42,0.3)]"
+              >
+                <button
+                  type="button"
+                  onClick={() => setMenuOpen(false)}
+                  aria-label="Close menu"
+                  autoFocus
+                  className="absolute top-3.5 right-3 inline-flex h-8 w-8 items-center justify-center rounded-control text-brand-ink-muted hover:bg-brand-ink/[0.05] hover:text-brand-ink"
+                >
+                  <X aria-hidden="true" className="h-4 w-4" />
+                </button>
+                {sidebar(false, closeMenu)}
+              </aside>
+            </div>
           )}
-        </main>
-      </div>
+
+          <main
+            id="console-main"
+            aria-busy={session.status === "loading"}
+            className="console-canvas relative flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto [scrollbar-gutter:stable]"
+          >
+            {session.status !== "error" && (
+              <ConsoleUserContext.Provider value={user}>
+                {children}
+              </ConsoleUserContext.Provider>
+            )}
+
+            {session.status === "error" && (
+              <Container className="py-12">
+                <ErrorState
+                  title="The console could not load"
+                  message={session.message}
+                  onRetry={() => {
+                    setSession({ status: "loading" });
+                    checkSession();
+                  }}
+                />
+              </Container>
+            )}
+          </main>
+        </div>
       </PreferencesContext.Provider>
     </OrganizationChoiceProvider>
   );
 };
 
 /**
- * The band at the top of a console screen: where you are, the screen's title
- * and its main action.
+ * Consistent top header bar for every console screen: breadcrumb trail,
+ * crisp sans-serif title, concise supporting context, right-aligned contextual
+ * actions, and optional bottom-flush navigation tabs.
  */
 export const PageHeader = ({
   breadcrumb,
@@ -492,6 +546,7 @@ export const PageHeader = ({
   actions,
   children,
   overlap,
+  containerClassName,
 }: {
   /** Extra room at the bottom for a panel that rises into the band. */
   overlap?: boolean;
@@ -500,30 +555,30 @@ export const PageHeader = ({
   description?: ReactNode;
   media?: ReactNode;
   actions?: ReactNode;
-  /** Sits flush with the band's bottom edge (tabs). */
+  /** Sits flush with the header's bottom hairline border (tabs). */
   children?: ReactNode;
+  containerClassName?: string;
 }) => (
-  <div className="console-glass-header border-b border-brand-ink/10 bg-brand-wash">
+  <header className="console-surface border-b border-brand-ink/10 bg-white">
     <Container
       className={clsx(
         "pt-5 sm:pt-6",
-        children ? "" : overlap ? "pb-16 sm:pb-20" : "pb-5 sm:pb-6",
+        children ? "" : overlap ? "pb-14 sm:pb-16" : "pb-4 sm:pb-5",
+        containerClassName,
       )}
     >
-      {breadcrumb && (
-        <div className={clsx("mb-2 text-xs", mutedText)}>{breadcrumb}</div>
-      )}
+      {breadcrumb && <div className="mb-2">{breadcrumb}</div>}
       <div className="flex flex-wrap items-center justify-between gap-x-6 gap-y-3">
         <div className="flex min-w-0 items-center gap-3">
           {media}
           <div className="min-w-0">
-            <h1 className="font-display text-xl leading-tight font-heading tracking-[-0.022em] break-words sm:text-2xl">
+            <h1 className="text-2xl leading-tight font-semibold tracking-[-0.025em] text-brand-ink break-words sm:text-[26px]">
               {title}
             </h1>
             {description && (
               <div
                 className={clsx(
-                  "mt-1 max-w-2xl text-sm text-pretty",
+                  "mt-1.5 max-w-2xl text-[13.5px] leading-relaxed text-pretty",
                   mutedText,
                 )}
               >
@@ -540,5 +595,5 @@ export const PageHeader = ({
       </div>
       {children && <div className="mt-4">{children}</div>}
     </Container>
-  </div>
+  </header>
 );

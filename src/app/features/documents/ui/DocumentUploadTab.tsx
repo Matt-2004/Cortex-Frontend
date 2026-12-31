@@ -238,17 +238,19 @@ export const DocumentUploadTab = ({
             addFiles(event.dataTransfer.files);
         }}
         className={clsx(
-          "flex cursor-pointer flex-col items-center justify-center gap-2 rounded-control border border-dashed px-6 py-10 text-center transition-colors",
+          "flex cursor-pointer flex-col items-center justify-center gap-2 rounded-box border border-dashed px-6 py-7 text-center transition-colors",
           "focus-within:border-primary-700",
           dragging
-            ? "border-primary-700 bg-brand-wash"
-            : "border-brand-ink/20 bg-brand-wash/40 hover:border-brand-ink/35",
+            ? "border-primary-700 bg-brand-mist"
+            : "border-brand-ink/18 bg-brand-mist/40 hover:border-brand-ink/30 hover:bg-brand-mist/70",
         )}
       >
-        <UploadCloud aria-hidden="true" className="h-8 w-8 text-primary-700" />
-        <span className="text-sm font-medium text-brand-ink">
+        <span className="inline-flex h-8 w-8 items-center justify-center rounded-control border border-brand-ink/10 bg-white text-brand-ink-muted shadow-[0_1px_2px_rgba(15,23,42,0.04)]">
+          <UploadCloud aria-hidden="true" className="h-4 w-4" />
+        </span>
+        <span className="text-[13px] font-medium text-brand-ink">
           Drop files here or{" "}
-          <span className="text-primary-700 underline underline-offset-4">
+          <span className="text-primary-700 hover:underline underline-offset-4">
             browse
           </span>
         </span>

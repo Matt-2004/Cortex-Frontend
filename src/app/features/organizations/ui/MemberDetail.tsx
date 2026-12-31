@@ -39,10 +39,10 @@ import {
   DetailList,
   DetailRow,
   ErrorState,
+  FormActions,
+  FormSection,
   Modal,
   Notice,
-  Panel,
-  PanelHeader,
   RoleBadge,
   Skeleton,
   Spinner,
@@ -173,21 +173,25 @@ const Member = ({
         }
       />
 
-      <Container className="py-6">
-        <div className="flex max-w-3xl flex-col gap-4">
-          <Panel className="overflow-hidden">
-            <section aria-labelledby="member-details">
-              <PanelHeader id="member-details" title="Details" />
+      <Container className="py-6 pb-12">
+        <div className="max-w-4xl space-y-8">
+          <FormSection
+            id="member-details"
+            layout="split"
+            title="Details"
+            description="Account metadata and workspace membership date."
+          >
+            <div className="max-w-xl">
               <DetailList>
-                <DetailRow label="Joined">
+                <DetailRow label="Joined" flush>
                   <ConsoleDate iso={member.joinedAt} />
                 </DetailRow>
-                <DetailRow label="User ID">
+                <DetailRow label="User ID" flush>
                   <CopyValue value={member.userId} label="user ID" />
                 </DetailRow>
               </DetailList>
-            </section>
-          </Panel>
+            </div>
+          </FormSection>
 
           <RolePanel
             key={member.role}
@@ -258,28 +262,26 @@ const RolePanel = ({
   };
 
   return (
-    <Panel className="overflow-hidden">
-      <section aria-labelledby="member-role">
-        <PanelHeader
-          id="member-role"
-          title="Role"
-          description={`What ${self ? "you" : displayName(member)} can do in this organization.`}
-        />
-
+    <FormSection
+      id="member-role"
+      layout="split"
+      divided
+      title="Role"
+      description={`What ${self ? "you" : displayName(member)} can do in this organization.`}
+    >
+      <div className="max-w-xl space-y-4">
         {!editable && (
-          <div className="px-4 pt-4">
-            <Notice>
-              {member.role === OWNER
-                ? "Only owners can change an owner's role."
-                : "Only owners and admins can change roles."}
-            </Notice>
-          </div>
+          <Notice>
+            {member.role === OWNER
+              ? "Only owners can change an owner's role."
+              : "Only owners and admins can change roles."}
+          </Notice>
         )}
 
         <form onSubmit={submit}>
-          <fieldset disabled={!editable || saving} className="min-w-0">
+          <fieldset disabled={!editable || saving} className="min-w-0 space-y-5">
             <legend className="sr-only">Role</legend>
-            <div className="flex flex-col gap-2 p-4">
+            <div className="divide-y divide-brand-ink/10">
               {ORGANIZATION_ROLES.map((entry) => {
                 const checked = role === entry.value;
                 // Admins can't make anyone an owner.
@@ -288,11 +290,8 @@ const RolePanel = ({
                   <label
                     key={entry.value}
                     className={clsx(
-                      "flex cursor-pointer items-center gap-3 rounded-box border px-3 py-2.5 transition-colors duration-150",
-                      "has-[:disabled]:cursor-default has-[:focus-visible]:ring-3 has-[:focus-visible]:ring-brand-teal/30",
-                      checked
-                        ? "border-brand-teal bg-brand-teal/5"
-                        : "border-brand-ink/15 hover:border-brand-ink/30",
+                      "flex cursor-pointer items-start gap-3 py-3.5 transition-colors duration-150",
+                      "has-[:disabled]:cursor-default",
                       offLimits && "opacity-55",
                     )}
                   >
@@ -303,31 +302,44 @@ const RolePanel = ({
                       checked={checked}
                       disabled={offLimits}
                       onChange={() => setRole(entry.value)}
-                      className="h-4 w-4 shrink-0 accent-primary-700"
+                      className="mt-0.5 h-4 w-4 shrink-0 accent-primary-700"
                     />
-                    <span className="w-16 shrink-0">
-                      <RoleBadge role={entry.value} />
-                    </span>
-                    <span className={clsx("min-w-0 flex-1 text-sm", mutedText)}>
-                      {entry.description}
-                    </span>
-                    {entry.value === member.role && (
-                      <span className={clsx("shrink-0 text-xs", mutedText)}>
-                        Current
-                      </span>
-                    )}
+                    <div className="min-w-0 flex-1">
+                      <div className="flex flex-wrap items-center gap-2">
+                        <span className="text-[13px] font-medium text-brand-ink">
+                          {entry.label}
+                        </span>
+                        {entry.value === member.role && (
+                          <span className="text-xs text-brand-ink-subtle">
+                            Current
+                          </span>
+                        )}
+                      </div>
+                      <p className="mt-0.5 text-xs leading-relaxed text-brand-ink-muted">
+                        {entry.description}
+                      </p>
+                    </div>
                   </label>
                 );
               })}
-              {editable && allowed.length < ORGANIZATION_ROLES.length && (
-                <p className={clsx("text-xs", mutedText)}>
-                  Only owners can make someone an owner.
-                </p>
-              )}
             </div>
 
+            {editable && allowed.length < ORGANIZATION_ROLES.length && (
+              <p className={clsx("text-xs", mutedText)}>
+                Only owners can make someone an owner.
+              </p>
+            )}
+
             {editable && (
-              <div className="flex flex-col-reverse gap-2 border-t border-brand-ink/10 bg-brand-mist/50 px-4 py-3 sm:flex-row sm:justify-end">
+              <FormActions
+                leading={
+                  changed ? (
+                    <p className={clsx("text-xs", mutedText)}>
+                      Role changed to {roleLabel(role)}.
+                    </p>
+                  ) : null
+                }
+              >
                 <button
                   type="button"
                   onClick={() => setRole(member.role)}
@@ -344,12 +356,12 @@ const RolePanel = ({
                   {saving && <Spinner />}
                   {saving ? "Saving…" : "Save role"}
                 </button>
-              </div>
+              </FormActions>
             )}
           </fieldset>
         </form>
-      </section>
-    </Panel>
+      </div>
+    </FormSection>
   );
 };
 
@@ -391,24 +403,25 @@ const RemovePanel = ({
   };
 
   return (
-    <Panel className="flex flex-col gap-3 border-status-error-border p-4 sm:flex-row sm:items-center sm:justify-between">
-      <div>
-        <h2 className="text-sm font-semibold">
-          {self ? "Leave organization" : "Remove from organization"}
-        </h2>
-        <p className={clsx("mt-1 text-sm", mutedText)}>
-          {self
-            ? "You will lose access to this organization."
-            : `${displayName(member)} will lose access to this organization.`}
-        </p>
+    <FormSection
+      layout="split"
+      divided
+      title={self ? "Leave organization" : "Remove member"}
+      description={
+        self
+          ? "You will immediately lose access to this organization."
+          : `${displayName(member)} will immediately lose access to this organization.`
+      }
+    >
+      <div className="flex items-center">
+        <button
+          type="button"
+          onClick={() => setConfirming(true)}
+          className={buttonDanger}
+        >
+          {self ? "Leave organization" : "Remove member"}
+        </button>
       </div>
-      <button
-        type="button"
-        onClick={() => setConfirming(true)}
-        className={clsx(buttonDanger, "shrink-0")}
-      >
-        {self ? "Leave" : "Remove member"}
-      </button>
 
       <Modal
         open={confirming}
@@ -442,7 +455,7 @@ const RemovePanel = ({
           </button>
         </div>
       </Modal>
-    </Panel>
+    </FormSection>
   );
 };
 

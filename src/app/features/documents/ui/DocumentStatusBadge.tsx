@@ -1,10 +1,13 @@
 /**
- * Badge that shows a document's status as reported by the backend.
+ * Minimal dot + label status indicator for uploaded documents.
  */
-import { Badge, type BadgeTone } from "@/app/features/console/ui/consoleUi";
+import {
+  StatusIndicator,
+  type BadgeTone,
+} from "@/app/features/console/ui/consoleUi";
 import type { DocumentStatus } from "../types/document.types";
 
-/** Each status as the backend reports it; nothing here moves a status on. */
+/** Each status as the backend reports it, with a plain-English hint. */
 export const DOCUMENT_STATUS: Record<
   DocumentStatus,
   { label: string; tone: BadgeTone; hint: string }
@@ -12,16 +15,28 @@ export const DOCUMENT_STATUS: Record<
   AwaitingUpload: {
     label: "Awaiting upload",
     tone: "warning",
-    hint: "Started, but the file was never confirmed. Delete it to free its share of the plan.",
+    hint: "Upload started but was not finalized. Delete it to reclaim quota.",
   },
   Pending: {
-    label: "Pending",
+    label: "Queued",
     tone: "neutral",
-    hint: "Stored. Waiting to be processed.",
+    hint: "File stored and queued for text extraction and indexing.",
   },
-  Processing: { label: "Processing", tone: "info", hint: "Being processed." },
-  Ready: { label: "Ready", tone: "success", hint: "Processed." },
-  Failed: { label: "Failed", tone: "danger", hint: "Processing failed." },
+  Processing: {
+    label: "Processing",
+    tone: "info",
+    hint: "Extracting text and building searchable embeddings.",
+  },
+  Ready: {
+    label: "Ready",
+    tone: "success",
+    hint: "Indexed and available for AI Playground and widget answers.",
+  },
+  Failed: {
+    label: "Failed",
+    tone: "danger",
+    hint: "Processing failed. Review the error reason and re-upload.",
+  },
 };
 
 export const documentStatusLabel = (status: DocumentStatus) =>
@@ -34,8 +49,11 @@ export const DocumentStatusBadge = ({ status }: { status: DocumentStatus }) => {
     hint: "",
   };
   return (
-    <span title={meta.hint}>
-      <Badge tone={meta.tone}>{meta.label}</Badge>
-    </span>
+    <StatusIndicator
+      tone={meta.tone}
+      label={meta.label}
+      pulse={status === "Processing"}
+      title={meta.hint}
+    />
   );
 };
