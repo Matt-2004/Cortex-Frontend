@@ -1,14 +1,12 @@
 /**
- * The chat widget as a visitor would see it on the organization's website:
- * the launcher button and the chat window. Used only by the live preview, so
- * replies are canned: nothing here calls the assistant.
+ * Shows the branded launcher and chat window in the live preview with canned replies.
  */
 "use client";
 
 import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
 import "./ChatWidget.css";
 import { clsx } from "clsx";
-import { ArrowLeft, ArrowUp, ChevronDown, History, Plus, Sparkles, Trash2 } from "lucide-react";
+import { ArrowLeft, ArrowUp, ChevronDown, History, MessagesSquare, Plus, Trash2 } from "lucide-react";
 import type { WidgetPosition } from "../types/chatbot.types";
 
 /** The settings as the preview paints them: already checked and resolved. */
@@ -51,21 +49,7 @@ export const ChatWidget = (props: WidgetProps) => {
           aria-expanded={open}
           aria-label={open ? "Close chat" : "Open chat"}
         >
-          {open ? (
-            <ChevronDown />
-          ) : (
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M21 11.5a9 9 0 0 1-13.3 8L3 21l1.5-4.7A9 9 0 1 1 21 11.5zM8 12q4 4 8 0" />
-            </svg>
-          )}
+          {open ? <ChevronDown /> : <MessagesSquare />}
         </button>
       </div>
     </div>
@@ -155,7 +139,7 @@ const ChatWindow = ({ look, open, onOpenChange }: WidgetProps) => {
             </span>
             <div className="cortex-preview-title">
               <h2>{look.name}</h2>
-              <small><Sparkles /> AI assistant</small>
+              <small>AI assistant</small>
             </div>
             <button type="button" aria-label={toggleHistory} title={toggleHistory}
               onClick={() => setBrowsing(!browsing)}>

@@ -1,4 +1,4 @@
-/* Mirror Cortex.Api/wwwroot/widget.js inside the simulated viewport. */
+/** Styles the branded chat window and launcher in the live preview. */
 .cortex-preview-viewport {
   position: absolute;
   inset: 0;
@@ -30,35 +30,32 @@
     svg { display: block; flex: none; width: 20px; height: 20px }
     .cortex-preview-launcher {
       position: relative; pointer-events: auto; width: 56px; height: 56px;
-       color: var(--on-accent); background: var(--accent);
-      box-shadow: 0 4px 14px #111e3933, 0 1px 3px #111e3926, inset 0 0 0 1px #0001;
+      color: var(--on-accent); background: var(--accent);
+      box-shadow: 0 3px 10px #12254a24;
       animation: cortex-preview-rise .28s ease-out;
     }
-    .cortex-preview-launcher svg { width: 27px; height: 27px; animation: cortex-preview-turn .22s ease-out }
+    .cortex-preview-launcher svg { width: 24px; height: 24px }
     section {
        pointer-events: auto; display: flex; flex-direction: column;
       width: min(380px, 100%); height: min(560px, calc(100% - 70px));
-      overflow: hidden; background: #fff; border-radius: 22px;
+      overflow: hidden; background: #f1f7fc; border-radius: 30px;
       box-shadow: 0 18px 60px #12254a29, 0 3px 12px #12254a12, 0 0 0 1px #12254a12;
       transition: transform .23s cubic-bezier(.2,.8,.25,1), opacity .18s;
     }
 
     header {
-      display: flex; flex: none; align-items: center; gap: 5px; padding: 18px 12px;
+      display: flex; flex: none; align-items: center; gap: 4px; padding: 15px 12px 15px 18px;
       color: var(--on-accent); background-color: var(--accent);
-      background-image: repeating-radial-gradient(circle at 102% -90%, transparent 0 13px, #fff2 13.5px 14px, transparent 14.5px 17px),
-        linear-gradient(110deg, transparent 35%, #ffffff14);
     }
     .cortex-preview-avatar {
-      width: 42px; height: 42px; flex: none; display: grid; place-items: center; font-weight: 700;
-      border-radius: 14px; background: #ffffff26; border: 1px solid #ffffff45; font-size: 19px;
+      width: 46px; height: 46px; flex: none; display: grid; place-items: center; font-weight: 700;
+      border-radius: 50%; background: white; margin-right: 8px; font-size: 20px;
+      color: color-mix(in srgb, var(--accent) 55%, #101828);
     }
     .cortex-preview-title { min-width: 0; flex: 1 }
     h2 { margin: 0; font: 650 16px/1.35 system-ui,sans-serif; white-space: nowrap; overflow: hidden; text-overflow: ellipsis }
     small { display: flex; align-items: center; gap: 5px; font-size: 12px; margin-top: 2px }
-    small svg { width: 14px; height: 14px }
-    header button { background: #ffffff1f }
-    .cortex-preview-thread { position: relative; min-height: 0; flex: 1; background: #f6f8fc }
+    .cortex-preview-thread { position: relative; min-height: 0; flex: 1 }
     .cortex-preview-log {
       height: 100%; display: flex; flex-direction: column; gap: 15px; padding: 20px 16px;
       overflow: auto; overscroll-behavior: contain; overflow-anchor: none; scrollbar-width: thin;
@@ -76,8 +73,8 @@
     .cortex-preview-typing span:nth-child(2) { animation-delay: .13s }
     .cortex-preview-typing span:nth-child(3) { animation-delay: .26s }
     form { flex: none;
-      display: flex; align-items: flex-end; gap: 8px; padding: 6px 6px 6px 14px; margin: 14px 14px 0;
-      border-radius: 20px; border: 1px solid #d8deea; transition: box-shadow .16s;
+      display: flex; align-items: flex-end; gap: 8px; padding: 6px 8px 6px 16px; margin: 12px 16px 0;
+      background: white; border-radius: 26px; border: 1px solid #cbd5e1; transition: box-shadow .16s;
     }
     form:focus-within { border-color: #96a4b9; box-shadow: 0 0 0 3px #2739590d }
     textarea {
@@ -86,16 +83,15 @@
     }
     textarea::placeholder { color: #647189 }
     form button { background: var(--accent); color: var(--on-accent) }
-    form button:disabled { cursor: default; background: #edf0f6; color: #737e93 }
+    form button:disabled { cursor: default; opacity: .8 }
     footer { padding: 8px 0 11px; text-align: center; font-size: 11px; color: #626e83 }
     footer strong { font-weight: 650; color: #354157 }
     @media (hover:hover) {
       .cortex-preview-launcher:hover, form button:enabled:hover { transform: translateY(-2px); box-shadow: 0 5px 18px #14265133 }
       header button:hover { background: #ffffff36 }
     }
-    .cortex-preview-avatar { margin-right: 5px }
     .cortex-preview-archive { position: absolute; inset: 0; overflow: auto; overscroll-behavior: contain;
-      background: #f6f8fc; padding: 14px; animation: cortex-preview-rise .2s ease-out }
+      background: #f1f7fc; padding: 14px; animation: cortex-preview-rise .2s ease-out }
     .cortex-preview-archive h3 { margin: 4px 0 12px; font-size: 16px }
     .cortex-preview-entry { display: flex; align-items: center; margin: 8px 0; background: white; border: 1px solid #dee4ef; border-radius: 14px; padding-right: 5px }
     .cortex-preview-entry button:first-child, .cortex-preview-action { display: block; height: auto; width: auto; flex: 1; padding: 12px;
@@ -120,7 +116,6 @@
   .cortex-preview-widget textarea { max-height: 60px }
 }
     @keyframes cortex-preview-rise { from { opacity: 0; transform: translateY(6px) } }
-    @keyframes cortex-preview-turn { from { opacity: 0; transform: rotate(-25deg) scale(.8) } }
     @keyframes cortex-preview-bounce { 0%, 65%, 100% { transform: none; opacity: .5 } 30% { transform: translateY(-4px); opacity: 1 } }
 @media (prefers-reduced-motion: reduce) { .cortex-preview-widget * { animation: none !important; transition: none !important } }
 
