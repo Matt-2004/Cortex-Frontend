@@ -35,6 +35,7 @@ export const EmbedCodePanel = ({
   illustrative?: boolean;
 }) => {
   const formatted = useMemo(() => formatEmbedSnippet(snippet), [snippet]);
+  const tokens = useMemo(() => tokenizeHtmlSnippet(formatted), [formatted]);
   const [result, setResult] = useState<CopyResult>("idle");
   const codeRef = useRef<HTMLPreElement>(null);
   const resetTimer = useRef<number | undefined>(undefined);
