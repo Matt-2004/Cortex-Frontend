@@ -16,7 +16,7 @@ import {
 } from "react";
 import { OrganizationChoiceProvider } from "./OrganizationChoice";
 import { flushSync } from "react-dom";
-import Image from "next/image";
+import { CortexMark } from "@/app/shared/ui/CortexMark";
 import Link from "next/link";
 import { usePathname, useRouter } from "next/navigation";
 import { clsx } from "clsx";
@@ -141,16 +141,10 @@ const ConsoleBrand = () => (
     aria-label="Cortex console"
     className="inline-flex min-w-0 shrink-0 items-center gap-2 rounded-control py-0.5"
   >
-    <Image
-      src="/brand/cortex-cx-mark.svg"
-      alt=""
-      width={22}
-      height={22}
-      priority
-      className="shrink-0"
-    />
-    <span className="console-brand-text truncate text-[15px] font-semibold tracking-[-0.02em] text-brand-ink">
-      Cortex
+    <CortexMark size={26} />
+    <span className="text-[17px] font-semibold tracking-[-0.02em]">Cortex</span>
+    <span className="rounded-badge bg-brand-wash px-1.5 py-0.5 font-receipt text-[10px] tracking-[0.1em] text-primary-800 uppercase">
+      Console
     </span>
   </Link>
 );

@@ -1,7 +1,5 @@
 /**
- * The chat widget as a visitor would see it on the organization's website:
- * the launcher button and the chat window. Used only by the live preview, so
- * replies are canned: nothing here calls the assistant.
+ * Shows the branded launcher and chat window in the live preview with canned replies.
  */
 "use client";
 
@@ -14,16 +12,7 @@ import {
 } from "react";
 import "./ChatWidget.css";
 import { clsx } from "clsx";
-import {
-  ArrowLeft,
-  ArrowRight,
-  ArrowUp,
-  ChevronDown,
-  History,
-  MessageSquare,
-  Plus,
-  Trash2,
-} from "lucide-react";
+import { ArrowLeft, ArrowUp, ChevronDown, History, MessagesSquare, Plus, Trash2 } from "lucide-react";
 import type { WidgetPosition } from "../types/chatbot.types";
 
 /** The settings as the preview paints them: already checked and resolved. */
@@ -74,11 +63,7 @@ export const ChatWidget = (props: WidgetProps) => {
           aria-expanded={open}
           aria-label={open ? "Close chat" : "Open chat"}
         >
-          {open ? (
-            <ChevronDown aria-hidden="true" />
-          ) : (
-            <MessageSquare aria-hidden="true" />
-          )}
+          {open ? <ChevronDown /> : <MessagesSquare />}
         </button>
       </div>
     </div>
@@ -173,36 +158,6 @@ const ChatWindow = ({ look, open, onOpenChange }: WidgetProps) => {
             <div className="cortex-preview-title">
               <h2>{look.name}</h2>
               <small>AI assistant</small>
-            </div>
-            <div className="cortex-preview-header-actions">
-              <button
-                type="button"
-                aria-label={toggleHistory}
-                title={toggleHistory}
-                onClick={() => setBrowsing(!browsing)}
-              >
-                {browsing ? (
-                  <ArrowLeft aria-hidden="true" />
-                ) : (
-                  <History aria-hidden="true" />
-                )}
-              </button>
-              <button
-                type="button"
-                aria-label="New chat"
-                title="New chat"
-                onClick={() => switchChat()}
-              >
-                <Plus aria-hidden="true" />
-              </button>
-              <button
-                type="button"
-                aria-label="Minimize chat"
-                title="Minimize"
-                onClick={() => onOpenChange(false)}
-              >
-                <ChevronDown aria-hidden="true" />
-              </button>
             </div>
           </header>
 

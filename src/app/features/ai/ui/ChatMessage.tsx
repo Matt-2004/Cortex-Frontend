@@ -4,6 +4,7 @@
  */
 "use client";
 
+import { CortexMark } from "@/app/shared/ui/CortexMark";
 import { Fragment, useState } from "react";
 import { clsx } from "clsx";
 import {
@@ -19,6 +20,13 @@ import type {
   ChatSource,
 } from "../types/ai.types";
 import { IntentPill, UnifiedChatResponse } from "./UnifiedChatResponse";
+
+const CortexLabel = () => (
+  <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-ink">
+    <CortexMark size={24} />
+    Cortex
+  </span>
+);
 
 export interface UiMessage {
   id: string;

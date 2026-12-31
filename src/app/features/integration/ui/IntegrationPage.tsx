@@ -42,37 +42,10 @@ const TITLE = "Integration";
 const DESCRIPTION =
   "Install the Cortex assistant on your website in three steps.";
 
-const inlineCode =
-  "rounded-badge bg-brand-mist px-1.5 py-0.5 font-receipt text-xs text-brand-ink";
-
-interface IntegrationData {
-  snippet: string | null;
-  widget: Widget | null;
-}
-
 const Loading = () => (
-  <div role="status" aria-label="Loading integration" className="space-y-8">
-    {[0, 1, 2].map((index) => (
-      <div
-        key={index}
-        className={clsx(
-          "flex gap-4",
-          index > 0 && "border-t border-brand-ink/10 pt-8",
-        )}
-      >
-        <Skeleton className="h-6 w-6 shrink-0 rounded-full" />
-        <div className="min-w-0 flex-1 space-y-3">
-          <Skeleton className="h-5 w-48" />
-          <Skeleton className="h-4 w-80 max-w-full" />
-          <Skeleton
-            className={clsx(
-              "w-full rounded-[10px]",
-              index === 1 ? "h-32" : "h-12",
-            )}
-          />
-        </div>
-      </div>
-    ))}
+  <div role="status" aria-label="Loading integration" className="grid gap-8">
+    <Skeleton className="h-56 w-full rounded-card" />
+    <Skeleton className="h-48 w-full rounded-card" />
   </div>
 );
 
@@ -93,8 +66,8 @@ export const IntegrationPage = () => (
 );
 
 const Body = ({ children }: { children: ReactNode }) => (
-  <Container className="py-8 pb-16">
-    <div className="max-w-4xl">{children}</div>
+  <Container className="py-6">
+    <div className="flex max-w-3xl flex-col gap-4 xl:max-w-5xl">{children}</div>
   </Container>
 );
 
@@ -189,12 +162,10 @@ const OrganizationIntegration = ({
   }
 
   return (
-    <InstallationWorkflow
-      organization={organization}
-      snippet={resource.data.snippet}
-      widget={resource.data.widget}
-      onVerifyInstallation={onVerifyInstallation}
-    />
+    <div className="flex min-w-0 flex-col gap-8">
+      <EmbedCodePanel snippet={resource.data.snippet} organizationName={organization.name} />
+      <InstallStepsPanel />
+    </div>
   );
 };
 

@@ -9,7 +9,7 @@ import {
   useSyncExternalStore,
 } from "react";
 import type { CSSProperties } from "react";
-import Image from "next/image";
+import { CortexMark } from "@/app/shared/ui/CortexMark";
 import { clsx } from "clsx";
 import { FileText, Globe, Package } from "lucide-react";
 import { Cite, DEMO_PRODUCTS, JacketArt } from "./primitives";
@@ -495,12 +495,7 @@ export const HeroChatDemo = () => {
               <p className="mt-2.5 flex items-center justify-center gap-1.5 text-[11px] text-brand-ink-subtle">
                 Powered by
                 <span className="inline-flex items-center gap-1 font-semibold text-brand-ink">
-                  <Image
-                    src="/brand/cortex-cx-mark.svg"
-                    alt=""
-                    width={12}
-                    height={12}
-                  />
+                  <CortexMark size={12} />
                   Cortex
                 </span>
               </p>
