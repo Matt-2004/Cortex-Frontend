@@ -37,10 +37,19 @@ import { ApiError } from "@/app/shared/utils/errors/apiError";
 import type { VerificationState } from "../types/integration.types";
 import { primaryWebsiteOrigin } from "../utils/formatEmbedSnippet";
 import { EmbedCodePanel } from "./EmbedCodePanel";
+import { InstallStepsPanel } from "./InstallStepsPanel";
 
 const TITLE = "Integration";
 const DESCRIPTION =
   "Install the Cortex assistant on your website in three steps.";
+
+const inlineCode =
+  "rounded-badge bg-brand-mist px-1.5 py-0.5 font-receipt text-xs text-brand-ink";
+
+interface IntegrationData {
+  snippet: string | null;
+  widget: Widget | null;
+}
 
 const Loading = () => (
   <div role="status" aria-label="Loading integration" className="grid gap-8">
@@ -163,7 +172,17 @@ const OrganizationIntegration = ({
 
   return (
     <div className="flex min-w-0 flex-col gap-8">
-      <EmbedCodePanel snippet={resource.data.snippet} organizationName={organization.name} />
+      {resource.data.snippet ? (
+        <EmbedCodePanel
+          snippet={resource.data.snippet}
+          organizationName={organization.name}
+        />
+      ) : (
+        <p className="text-[13px] text-brand-ink-muted">
+          Your embed script will appear here as soon as you save your widget in
+          Step 1.
+        </p>
+      )}
       <InstallStepsPanel />
     </div>
   );
@@ -340,7 +359,10 @@ const InstallationWorkflow = ({
         }
       >
         {snippet ? (
-          <EmbedCodePanel snippet={snippet} />
+          <EmbedCodePanel
+            snippet={snippet}
+            organizationName={organization.name}
+          />
         ) : (
           <p className="text-[13px] text-brand-ink-muted">
             Your embed script will appear here as soon as you save your widget

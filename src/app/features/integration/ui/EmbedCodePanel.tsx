@@ -1,9 +1,10 @@
 /** Highlights the installation script and copies the original organization snippet. */
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Check, Copy } from "lucide-react";
 import { Panel, buttonPrimary } from "@/app/features/console/ui/consoleUi";
+import { formatEmbedSnippet } from "../utils/formatEmbedSnippet";
 
 type CopyResult = "idle" | "copied" | "failed";
 
@@ -31,7 +32,6 @@ export const EmbedCodePanel = ({
   organizationName: string;
 }) => {
   const formatted = useMemo(() => formatEmbedSnippet(snippet), [snippet]);
-  const tokens = useMemo(() => tokenizeHtmlSnippet(formatted), [formatted]);
   const [result, setResult] = useState<CopyResult>("idle");
   const codeRef = useRef<HTMLPreElement>(null);
   const resetTimer = useRef<number | undefined>(undefined);
@@ -85,7 +85,7 @@ export const EmbedCodePanel = ({
           translate="no"
           className="rounded-box border border-brand-ink/10 bg-brand-wash p-4 font-receipt text-[13px] leading-6 whitespace-pre-wrap text-brand-ink [overflow-wrap:anywhere] sm:text-sm"
         >
-          <code><ScriptPreview snippet={snippet} /></code>
+          <code><ScriptPreview snippet={formatted} /></code>
         </pre>
         <p role="status" className={result === "failed" ? "mt-3 text-sm text-brand-ink-muted" : "sr-only"}>
           {result === "copied" && "Embed code copied to the clipboard."}

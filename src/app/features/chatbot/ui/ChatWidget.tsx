@@ -12,7 +12,16 @@ import {
 } from "react";
 import "./ChatWidget.css";
 import { clsx } from "clsx";
-import { ArrowLeft, ArrowUp, ChevronDown, History, MessagesSquare, Plus, Trash2 } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  ChevronDown,
+  History,
+  MessagesSquare,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import type { WidgetPosition } from "../types/chatbot.types";
 
 /** The settings as the preview paints them: already checked and resolved. */
