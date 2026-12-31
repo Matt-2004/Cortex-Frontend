@@ -4,15 +4,23 @@
  */
 "use client";
 
+import { CortexMark } from "@/app/shared/ui/CortexMark";
 import { Fragment, useState } from "react";
 import { clsx } from "clsx";
-import { AlertTriangle, ChevronDown, ExternalLink, Info, Sparkles, BookOpen } from "lucide-react";
+import { AlertTriangle, ChevronDown, ExternalLink, Info, BookOpen } from "lucide-react";
 import type {
   AIProcessResponse,
   ChatRecommendation,
   ChatSource,
 } from "../types/ai.types";
 import { IntentPill, UnifiedChatResponse } from "./UnifiedChatResponse";
+
+const CortexLabel = () => (
+  <span className="inline-flex items-center gap-1.5 text-sm font-semibold text-brand-ink">
+    <CortexMark size={24} />
+    Cortex
+  </span>
+);
 
 export interface UiMessage {
   id: string;
@@ -110,10 +118,7 @@ export const ChatMessage = ({
     return (
       <article className="flex min-w-0 max-w-[78ch] flex-col gap-2 wrap-anywhere">
         <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-brand-ink">
-          <span className="grid size-7 place-items-center rounded-full bg-brand-teal/10 text-primary-700">
-            <Sparkles aria-hidden="true" className="size-4" />
-          </span>
-          Cortex
+          <CortexLabel />
           <IntentPill response={message.unified} />
         </div>
         <UnifiedChatResponse
@@ -134,12 +139,7 @@ export const ChatMessage = ({
       aria-busy={streaming}
       className="flex min-w-0 max-w-[72ch] flex-col gap-2 wrap-anywhere"
     >
-      <div className="flex items-center gap-2 text-sm font-semibold text-brand-ink">
-        <span className="grid size-7 place-items-center rounded-full bg-brand-teal/10 text-primary-700">
-          <Sparkles aria-hidden="true" className="size-4" />
-        </span>
-        Cortex
-      </div>
+      <CortexLabel />
       <div className="text-[15px] leading-7 text-brand-ink">
         {message.content ? (
           <p className="whitespace-pre-wrap">

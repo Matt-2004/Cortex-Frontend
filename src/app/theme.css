@@ -3,6 +3,7 @@
 .cortex-theme[data-theme="Dark"] { color-scheme: dark; }
 
 .cortex-theme[data-theme="Dark"] {
+  --cortex-mark: #F4F6F8;
   --brand-teal: #60dec9;
   --main-color: var(--brand-teal);
   --main-color-700: var(--brand-teal);
@@ -30,10 +31,6 @@
 .cortex-theme[data-theme="Dark"] ::selection {
   background-color: var(--main-color-700);
   color: var(--theme-on-accent);
-}
-
-.cortex-theme[data-theme="Dark"] img[src="/brand/cortex-cx-mark.svg"] {
-  content: url("/brand/cortex-cx-mark-on-dark.svg");
 }
 
 /* Tailwind utilities read these variables at the point of use. Keeping the
