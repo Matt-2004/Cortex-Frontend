@@ -37,6 +37,7 @@ import { ApiError } from "@/app/shared/utils/errors/apiError";
 import type { VerificationState } from "../types/integration.types";
 import { primaryWebsiteOrigin } from "../utils/formatEmbedSnippet";
 import { EmbedCodePanel } from "./EmbedCodePanel";
+import { InstallStepsPanel } from "./InstallStepsPanel";
 
 const TITLE = "Integration";
 const DESCRIPTION =
@@ -369,7 +370,10 @@ const InstallationWorkflow = ({
         }
       >
         {snippet ? (
-          <EmbedCodePanel snippet={snippet} />
+          <EmbedCodePanel
+            snippet={snippet}
+            organizationName={organization.name}
+          />
         ) : (
           <p className="text-[13px] text-brand-ink-muted">
             Your embed script will appear here as soon as you save your widget
