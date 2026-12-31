@@ -1,31 +1,34 @@
-/**
- * The Embed code panel: the snippet a website pastes in, with a Copy button.
- */
+/** Highlights the installation script and copies the original organization snippet. */
 "use client";
 
 import { useEffect, useRef, useState } from "react";
-import { clsx } from "clsx";
 import { Check, Copy } from "lucide-react";
-import {
-  Badge,
-  Notice,
-  Panel,
-  PanelHeader,
-  buttonSecondary,
-  mutedText,
-} from "@/app/features/console/ui/consoleUi";
+import { Panel, buttonPrimary } from "@/app/features/console/ui/consoleUi";
 
 type CopyResult = "idle" | "copied" | "failed";
+
+// Format only the known embed shape. Other snippets stay visible as plain text.
+function ScriptPreview({ snippet }: { snippet: string }) {
+  const match = /^<script\s+async\s+src=("[^"]*")\s+data-widget-id=("[^"]*")\s*><\/script>$/.exec(snippet.trim());
+  if (!match) return <>{snippet}</>;
+
+  return (
+    <>
+      <span className="text-status-error-text">&lt;script</span>{" "}
+      <span className="text-status-info-text">async</span>{"\n  "}
+      <span className="text-status-info-text">src</span>=<span className="text-status-warning-text">{match[1]}</span>{"\n  "}
+      <span className="text-status-info-text">data-widget-id</span>=<span className="text-status-warning-text">{match[2]}</span>{"\n"}
+      <span className="text-status-error-text">&gt;&lt;/script&gt;</span>
+    </>
+  );
+}
 
 export const EmbedCodePanel = ({
   snippet,
   organizationName,
-  illustrative,
 }: {
   snippet: string;
   organizationName: string;
-  /** True while the snippet is an example, not this organization's code. */
-  illustrative: boolean;
 }) => {
   const [result, setResult] = useState<CopyResult>("idle");
   const codeRef = useRef<HTMLPreElement>(null);
@@ -55,59 +58,38 @@ export const EmbedCodePanel = ({
   };
 
   return (
-    <Panel className="overflow-hidden">
+    <Panel className="min-w-0 p-4 sm:p-5">
       <section aria-labelledby="embed-code">
-        <PanelHeader
-          id="embed-code"
-          title="Embed code"
-          description={`Adds the Cortex assistant to ${organizationName}'s website.`}
-          actions={
-            <button type="button" onClick={copy} className={buttonSecondary}>
-              {result === "copied" ? (
-                <Check
-                  aria-hidden="true"
-                  className="h-4 w-4 text-primary-700"
-                />
-              ) : (
-                <Copy aria-hidden="true" className="h-4 w-4" />
-              )}
-              {result === "copied" ? "Copied" : "Copy code"}
-            </button>
-          }
-        />
-
-        <div className="flex flex-col gap-3 px-4 py-4">
-          {illustrative && (
-            <Notice>
-              This is an example. Your organization&apos;s own code will appear
-              here once Cortex can generate it, and the example won&apos;t work
-              on a website.
-            </Notice>
-          )}
-
-          <div className="flex flex-col gap-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <span className={clsx("text-xs", mutedText)}>HTML</span>
-              {illustrative && <Badge tone="warning">Example</Badge>}
-            </div>
-            <pre
-              ref={codeRef}
-              // Focusable so keyboard users can scroll long lines.
-              tabIndex={0}
-              aria-label="Embed code"
-              translate="no"
-              className="overflow-x-auto rounded-box border border-brand-ink/10 bg-brand-mist px-3.5 py-3 font-receipt text-[13px] leading-relaxed text-brand-ink focus:outline-none focus-visible:ring-3 focus-visible:ring-brand-teal/25"
-            >
-              <code>{snippet}</code>
-            </pre>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <div className="min-w-0 flex-1 basis-52">
+            <h2 id="embed-code" className="text-base font-semibold text-brand-ink">
+              Embed code
+            </h2>
+            <p className="mt-1 text-sm text-brand-ink-muted [overflow-wrap:anywhere]">
+              Adds the Cortex assistant to {organizationName}&apos;s website.
+            </p>
           </div>
-
-          <p aria-live="polite" className={clsx("min-h-5 text-xs", mutedText)}>
-            {result === "copied" && "Embed code copied to the clipboard."}
-            {result === "failed" &&
-              "Your browser blocked copying. The code is selected: press Ctrl+C (Cmd+C on a Mac) to copy it."}
-          </p>
+          <button type="button" onClick={copy} className={buttonPrimary}>
+            {result === "copied" ? (
+              <Check aria-hidden="true" className="size-4" />
+            ) : (
+              <Copy aria-hidden="true" className="size-4" />
+            )}
+            {result === "copied" ? "Copied" : "Copy code"}
+          </button>
         </div>
+        <pre
+          ref={codeRef}
+          aria-label="HTML embed code"
+          translate="no"
+          className="rounded-box border border-brand-ink/10 bg-brand-wash p-4 font-receipt text-[13px] leading-6 whitespace-pre-wrap text-brand-ink [overflow-wrap:anywhere] sm:text-sm"
+        >
+          <code><ScriptPreview snippet={snippet} /></code>
+        </pre>
+        <p role="status" className={result === "failed" ? "mt-3 text-sm text-brand-ink-muted" : "sr-only"}>
+          {result === "copied" && "Embed code copied to the clipboard."}
+          {result === "failed" && "Copying was blocked. Press Ctrl+C (Cmd+C on a Mac) to copy the selected code."}
+        </p>
       </section>
     </Panel>
   );

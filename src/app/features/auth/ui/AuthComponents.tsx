@@ -2,7 +2,7 @@
 "use client";
 
 import { ReactNode } from "react";
-import Image from "next/image";
+import { CortexMark } from "@/app/shared/ui/CortexMark";
 import Link from "next/link";
 import { clsx } from "clsx";
 import { Check, X } from "lucide-react";
@@ -62,13 +62,7 @@ export const AuthBrand = () => (
     aria-label="Cortex home"
     className="inline-flex items-center gap-2.5 rounded-badge"
   >
-    <Image
-      src="/brand/cortex-cx-mark.svg"
-      alt=""
-      width={26}
-      height={26}
-      priority
-    />
+    <CortexMark size={26} />
     <span className="text-[17px] font-semibold tracking-[-0.02em] text-brand-ink">
       Cortex
     </span>
