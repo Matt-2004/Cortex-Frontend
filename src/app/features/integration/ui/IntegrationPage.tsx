@@ -37,7 +37,6 @@ import { ApiError } from "@/app/shared/utils/errors/apiError";
 import type { VerificationState } from "../types/integration.types";
 import { primaryWebsiteOrigin } from "../utils/formatEmbedSnippet";
 import { EmbedCodePanel } from "./EmbedCodePanel";
-import { InstallStepsPanel } from "./InstallStepsPanel";
 
 const TITLE = "Integration";
 const DESCRIPTION =
