@@ -29,7 +29,9 @@ export function useOrganizationDocuments(organization: Organization) {
     (signal: AbortSignal) => documentsApi.list(id, signal),
     [id],
   );
-  const { resource, reload, retry } = useResource(load);
+  const { resource, reload, retry } = useResource(load, {
+    cacheKey: `org:${id}:documents`,
+  });
   // Only the list is polled; plan usage updates on upload or Refresh.
   useDocumentStatusPolling(resource, reload);
 
@@ -38,7 +40,10 @@ export function useOrganizationDocuments(organization: Organization) {
       manageable ? subscriptionsApi.get(id, signal) : Promise.resolve(null),
     [id, manageable],
   );
-  const { resource: usage, reload: reloadUsage } = useResource(loadUsage);
+  const { resource: usage, reload: reloadUsage } = useResource(loadUsage, {
+    cacheKey: manageable ? `org:${id}:subscription` : undefined,
+    ttlMs: 120_000,
+  });
 
   /** Resolves once the backend answered both. */
   const refresh = useCallback(async () => {

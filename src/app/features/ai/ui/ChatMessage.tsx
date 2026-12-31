@@ -1,12 +1,18 @@
 /**
- * Shows one chat message: the answer with citation links, its sources and any
+ * Shows one chat message: the answer with citation links, its sources, and any
  * product recommendations.
  */
 "use client";
 
 import { Fragment, useState } from "react";
 import { clsx } from "clsx";
-import { AlertTriangle, ChevronDown, ExternalLink, Info, Sparkles, BookOpen } from "lucide-react";
+import {
+  AlertTriangle,
+  BookOpen,
+  ChevronDown,
+  ExternalLink,
+  Info,
+} from "lucide-react";
 import type {
   AIProcessResponse,
   ChatRecommendation,
@@ -43,15 +49,16 @@ const AnswerText = ({
       {parts.map((part, i) => {
         const match = /^\[(\d+)\]$/.exec(part);
         const n = match ? Number(match[1]) : 0;
-        if (!match || n < 1 || n > sourceCount)
+        if (!match || n < 1 || n > sourceCount) {
           return <Fragment key={i}>{part}</Fragment>;
+        }
         return (
           <button
             key={i}
             type="button"
             onClick={() => onCite(n)}
             aria-label={`Show source ${n}`}
-            className="mx-0.5 inline-flex h-4 min-w-4 -translate-y-0.5 items-center justify-center rounded-badge bg-primary-100 px-1 align-middle text-[10px] font-semibold text-primary-800 hover:bg-primary-200"
+            className="mx-0.5 inline-flex h-4 min-w-4 -translate-y-0.5 items-center justify-center rounded-badge bg-brand-ink/[0.08] px-1 align-middle text-[10px] font-semibold text-brand-ink transition-colors hover:bg-primary-700 hover:text-white"
           >
             {n}
           </button>
@@ -86,19 +93,23 @@ export const ChatMessage = ({
   const cite = (n: number) => {
     setShowSources(true);
     setCitedSource(n);
-    // Wait for the list to render, then bring the cited source into view.
     requestAnimationFrame(() => {
       const source = document.getElementById(`${message.id}-source-${n}`);
       if (!source) return;
-      const smooth = window.matchMedia("(prefers-reduced-motion: no-preference)").matches;
-      source.scrollIntoView({ behavior: smooth ? "smooth" : "instant", block: "nearest" });
+      const smooth = window.matchMedia(
+        "(prefers-reduced-motion: no-preference)",
+      ).matches;
+      source.scrollIntoView({
+        behavior: smooth ? "smooth" : "instant",
+        block: "nearest",
+      });
     });
   };
 
   if (message.role === "user") {
     return (
-      <div className="flex justify-end not-first:mt-3">
-        <p className="max-w-[85%] wrap-anywhere rounded-2xl rounded-br-md bg-primary-100 px-4 py-2.5 text-[15px] leading-6 whitespace-pre-wrap text-brand-ink sm:max-w-[75%]">
+      <div className="flex justify-end not-first:mt-2">
+        <p className="max-w-[85%] wrap-anywhere rounded-box border border-brand-ink/10 bg-brand-mist px-3.5 py-2 text-[14px] leading-relaxed whitespace-pre-wrap text-brand-ink sm:max-w-[72%]">
           <span className="sr-only">You: </span>
           {message.content}
         </p>
@@ -109,11 +120,12 @@ export const ChatMessage = ({
   if (message.unified) {
     return (
       <article className="flex min-w-0 max-w-[78ch] flex-col gap-2 wrap-anywhere">
-        <div className="flex flex-wrap items-center gap-2 text-sm font-semibold text-brand-ink">
-          <span className="grid size-7 place-items-center rounded-full bg-brand-teal/10 text-primary-700">
-            <Sparkles aria-hidden="true" className="size-4" />
-          </span>
-          Cortex
+        <div className="flex flex-wrap items-center gap-2 text-xs font-semibold text-brand-ink">
+          <span
+            aria-hidden="true"
+            className="inline-block h-2 w-2 rounded-full bg-brand-teal"
+          />
+          <span>Cortex</span>
           <IntentPill response={message.unified} />
         </div>
         <UnifiedChatResponse
@@ -134,13 +146,14 @@ export const ChatMessage = ({
       aria-busy={streaming}
       className="flex min-w-0 max-w-[72ch] flex-col gap-2 wrap-anywhere"
     >
-      <div className="flex items-center gap-2 text-sm font-semibold text-brand-ink">
-        <span className="grid size-7 place-items-center rounded-full bg-brand-teal/10 text-primary-700">
-          <Sparkles aria-hidden="true" className="size-4" />
-        </span>
-        Cortex
+      <div className="flex items-center gap-2 text-xs font-semibold text-brand-ink">
+        <span
+          aria-hidden="true"
+          className="inline-block h-2 w-2 rounded-full bg-brand-teal"
+        />
+        <span>Cortex</span>
       </div>
-      <div className="text-[15px] leading-7 text-brand-ink">
+      <div className="text-[14px] leading-relaxed text-brand-ink">
         {message.content ? (
           <p className="whitespace-pre-wrap">
             <AnswerText
@@ -174,7 +187,7 @@ export const ChatMessage = ({
         {message.status === "error" && (
           <p
             role="alert"
-            className="mt-2 flex items-start gap-2 text-status-error-text"
+            className="mt-2 flex items-start gap-2 text-sm text-status-error-text"
           >
             <AlertTriangle
               aria-hidden="true"
@@ -200,7 +213,7 @@ export const ChatMessage = ({
             onClick={() => setShowSources((v) => !v)}
             aria-expanded={showSources}
             aria-controls={`${message.id}-sources`}
-            className="inline-flex items-center gap-1.5 rounded-full border border-brand-ink/10 bg-brand-mist px-3 py-1.5 font-medium text-brand-ink-muted hover:bg-brand-wash hover:text-brand-ink"
+            className="inline-flex items-center gap-1.5 rounded-control border border-brand-ink/12 bg-brand-mist/70 px-2.5 py-1 font-medium text-brand-ink-muted transition-colors hover:border-brand-ink/25 hover:text-brand-ink"
           >
             <BookOpen aria-hidden="true" className="size-3.5" />
             {sources.length} source{sources.length === 1 ? "" : "s"}
@@ -224,23 +237,27 @@ export const ChatMessage = ({
                 className={clsx(
                   "rounded-control border bg-white px-3 py-2 transition-colors",
                   citedSource === s.index
-                    ? "border-primary-700/60"
+                    ? "border-primary-700"
                     : "border-brand-ink/10",
                 )}
               >
                 <p className="flex items-center gap-2 font-medium text-brand-ink">
-                  <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-badge bg-primary-100 px-1 text-[10px] font-semibold text-primary-800">
+                  <span className="inline-flex h-4 min-w-4 items-center justify-center rounded-badge bg-brand-ink/[0.08] px-1 text-[10px] font-semibold text-brand-ink">
                     {s.index}
                   </span>
                   <span className="truncate">{s.title}</span>
                   {s.page && (
-                    <span className="shrink-0 text-brand-ink-subtle">p. {s.page}</span>
+                    <span className="shrink-0 text-brand-ink-subtle">
+                      p. {s.page}
+                    </span>
                   )}
                   <span className="ml-auto shrink-0 tabular-nums text-brand-ink-subtle">
                     {Math.round(s.score * 100)}% match
                   </span>
                 </p>
-                <p className="mt-1 line-clamp-3 text-brand-ink-muted">{s.snippet}</p>
+                <p className="mt-1 line-clamp-3 text-brand-ink-muted">
+                  {s.snippet}
+                </p>
               </li>
             ))}
           </ol>
@@ -263,7 +280,7 @@ export const ChatMessage = ({
                       {item.title}
                     </span>
                     {price && (
-                      <span className="shrink-0 tabular-nums text-primary-700">
+                      <span className="shrink-0 font-receipt tabular-nums text-brand-ink">
                         {price}
                       </span>
                     )}
@@ -285,7 +302,7 @@ export const ChatMessage = ({
                       href={item.url}
                       target="_blank"
                       rel="noreferrer"
-                      className="group block rounded-control border border-brand-ink/15 bg-white px-3 py-2 text-xs transition-colors hover:border-primary-700/50"
+                      className="group block rounded-control border border-brand-ink/12 bg-white px-3 py-2 text-xs transition-colors hover:border-brand-ink/25"
                     >
                       {content}
                       <ExternalLink
@@ -294,7 +311,7 @@ export const ChatMessage = ({
                       />
                     </a>
                   ) : (
-                    <div className="rounded-control border border-brand-ink/15 bg-white px-3 py-2 text-xs">
+                    <div className="rounded-control border border-brand-ink/12 bg-white px-3 py-2 text-xs">
                       {content}
                     </div>
                   )}

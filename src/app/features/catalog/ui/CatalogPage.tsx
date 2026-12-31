@@ -9,16 +9,17 @@ import { RefreshCw } from "lucide-react";
 import { clsx } from "clsx";
 import { Container } from "@/app/features/landing/ui/primitives";
 import { PageHeader, SignedIn } from "@/app/features/console/ui/ConsoleShell";
+import { setCached } from "@/app/features/console/cache/consoleCache";
 import { useResource } from "@/app/features/console/hooks/useResource";
 import {
   Badge,
-  buttonPrimary,
-  buttonSecondary,
+  EmptyState,
   ErrorState,
   Notice,
-  Panel,
   Skeleton,
   Spinner,
+  buttonPrimary,
+  buttonSecondary,
   textLink,
 } from "@/app/features/console/ui/consoleUi";
 import { useOrganizationPicker } from "@/app/features/documents/hooks/useOrganizationPicker";
@@ -83,15 +84,15 @@ function Catalog() {
             onRetry={retry}
           />
         ) : (
-          <Panel className="px-5 py-10 text-center">
-            <h2 className="font-semibold">No organization yet</h2>
-            <p className="mt-1 mb-4 text-sm text-brand-ink-muted">
-              Create an organization or accept an invitation to open its product catalog.
-            </p>
-            <Link href="/console/organizations" className={buttonSecondary}>
-              Go to Organizations
-            </Link>
-          </Panel>
+          <EmptyState
+            title="No organization yet"
+            description="Create an organization or accept an invitation to open its product catalog."
+            action={
+              <Link href="/console/organizations" className={buttonSecondary}>
+                Go to Organizations
+              </Link>
+            }
+          />
         )}
       </Body>
     </>
@@ -109,7 +110,9 @@ function Workspace({ organization }: Selection) {
     (signal: AbortSignal) => (manager ? catalogApi.integration(id, signal) : Promise.resolve(null)),
     [manager, id],
   );
-  const { resource, retry } = useResource(load);
+  const { resource, retry } = useResource(load, {
+    cacheKey: manager ? `org:${id}:catalog-integration` : undefined,
+  });
   const [dirty, setDirty] = useState(false);
   const [busy, setBusy] = useState(false);
   const discard = () => !dirty || window.confirm("Discard unsaved catalog settings?");
@@ -187,6 +190,7 @@ function Manager({
   const [editing, setEditing] = useState(false);
   const { addToastMessage } = useToast();
   const changed = (integration: Integration | null) => {
+    setCached(`org:${org}:catalog-integration`, integration);
     setSaved(integration);
     setEditing(false);
     onDirty(false);
@@ -307,8 +311,8 @@ function Connected({
               className={clsx(
                 "-mb-px border-b-2 px-2 pb-2.5 text-sm font-medium transition-colors",
                 section === name
-                  ? "border-brand-teal"
-                  : "border-transparent text-brand-ink-muted hover:border-brand-ink/20 hover:text-brand-ink",
+                  ? "border-primary-700 text-brand-ink"
+                  : "border-transparent text-brand-ink-muted hover:border-brand-ink/15 hover:text-brand-ink",
               )}
             >
               {name}

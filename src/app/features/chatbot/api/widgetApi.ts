@@ -1,3 +1,6 @@
+/**
+ * API client for loading and saving an organization's chat widget settings.
+ */
 import { apiRequest } from "@/app/shared/utils/API/apiClient";
 import { ApiError } from "@/app/shared/utils/errors/apiError";
 import type { ChatbotSettings } from "../types/chatbot.types";
@@ -11,6 +14,7 @@ interface Widget {
   position: "left" | "right";
   allowedOrigins: string[];
   isEnabled: boolean;
+  suggestedQuestions?: string[];
 }
 
 const path = (organizationId: string) =>
@@ -52,7 +56,7 @@ export const widgetSettings = (
   position: widget.position === "left" ? "bottom-left" : "bottom-right",
   allowedOrigins: widget.allowedOrigins.join("\n"),
   isEnabled: widget.isEnabled,
-  suggestedQuestions,
+  suggestedQuestions: widget.suggestedQuestions ?? suggestedQuestions,
 });
 
 export type { Widget };

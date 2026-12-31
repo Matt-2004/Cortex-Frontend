@@ -1,6 +1,6 @@
 /**
- * Organizations page: a table of every organization the user belongs to, and a
- * form to create one.
+ * Organizations page (/console/organizations): a clean workspace switcher list
+ * of every organization the user belongs to, plus a modal to create one.
  */
 "use client";
 
@@ -8,7 +8,7 @@ import { useEffect, useState, type FormEvent } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { clsx } from "clsx";
-import { ChevronRight, Plus } from "lucide-react";
+import { ArrowRight, Plus } from "lucide-react";
 import { Container } from "@/app/features/landing/ui/primitives";
 import { useToast } from "@/app/features/toast/hooks/useToast";
 import { useApiErrorHandler } from "@/app/shared/hooks/useApiErrorHandler";
@@ -17,6 +17,7 @@ import { useOrganizationChoice } from "@/app/features/console/ui/OrganizationCho
 import {
   canManage,
   ORGANIZATION_LIMITS,
+  roleLabel,
   type Organization,
   type OrganizationMember,
 } from "../types/organization.types";
@@ -27,25 +28,18 @@ import {
 } from "@/app/features/console/ui/ConsoleShell";
 import {
   Avatar,
-  EmptyTableRow,
+  EmptyState,
   ErrorState,
   Field,
   Modal,
-  Panel,
-  PanelHeader,
-  RoleBadge,
+  SearchInput,
   Skeleton,
-  SkeletonRows,
   Spinner,
   buttonPrimary,
   buttonSecondary,
-  ConsoleDate,
   inputLook,
   mutedText,
-  rowLook,
-  tableLook,
-  tdLook,
-  thLook,
+  textLink,
 } from "@/app/features/console/ui/consoleUi";
 
 export const organizationPath = (organizationId: string) =>
@@ -63,12 +57,15 @@ const slugify = (value: string) =>
 
 const SLUG_PATTERN = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
-/**
- * /console/organizations — every organization you belong to, and a way to
- * create one. The table is the page: the ones you manage open on click and
- * show how many people are in them; the ones where you are only a member are
- * listed too, unlinked and marked "View only", so the list is complete.
- */
+const DESCRIPTION =
+  "Select a workspace to manage its AI assistant, knowledge base, and team.";
+
+/** Show search only when the user belongs to enough workspaces to benefit. */
+const SEARCH_THRESHOLD = 6;
+
+/** Beyond this many rows, stop fetching individual member counts. */
+const PEOPLE_ROWS = 12;
+
 export const OrganizationsHome = () => (
   <SignedIn
     fallback={
@@ -82,21 +79,6 @@ export const OrganizationsHome = () => (
   </SignedIn>
 );
 
-const DESCRIPTION =
-  "Each organization holds one business’s assistant and the people who manage it.";
-
-const count = (n: number) => `${n} organization${n === 1 ? "" : "s"}`;
-
-/** The header's one hard fact, once the list is known. */
-const summary = (organizations: Organization[]) => {
-  const managed = organizations.filter((o) => canManage(o.role)).length;
-  const member = organizations.length - managed;
-  if (managed === 0) return DESCRIPTION;
-  return member > 0
-    ? `You manage ${count(managed)} and are a member of ${member} more.`
-    : `You manage ${count(managed)}. Each one holds a business’s assistant and its team.`;
-};
-
 const Organizations = () => {
   const [creating, setCreating] = useState(false);
   const { resource, retry } = useOrganizationChoice();
@@ -105,9 +87,7 @@ const Organizations = () => {
     <>
       <PageHeader
         title="Organizations"
-        description={
-          resource.status === "ready" ? summary(resource.data) : DESCRIPTION
-        }
+        description={DESCRIPTION}
         actions={
           <button
             type="button"
@@ -121,20 +101,23 @@ const Organizations = () => {
       />
 
       {resource.status === "error" ? (
-        <Container className="py-6">
-          <ErrorState
-            title="Your organizations could not be loaded"
-            message={resource.error.message}
-            onRetry={retry}
-          />
+        <Container className="py-8 pb-16">
+          <div className="max-w-5xl">
+            <ErrorState
+              title="Your organizations could not be loaded"
+              message={resource.error.message}
+              onRetry={retry}
+            />
+          </div>
         </Container>
       ) : (
         <OrganizationsLayout
+          onCreate={() => setCreating(true)}
           state={
             resource.status === "ready"
               ? {
                   status: "ready",
-                  // The ones you can open come first.
+                  // Workspaces the user can open come first.
                   data: [
                     ...resource.data.filter((o) => canManage(o.role)),
                     ...resource.data.filter((o) => !canManage(o.role)),
@@ -153,13 +136,20 @@ const Organizations = () => {
   );
 };
 
-type TableState =
-  { status: "loading" } | { status: "ready"; data: Organization[] };
+type ListState =
+  | { status: "loading" }
+  | { status: "ready"; data: Organization[] };
 
-const OrganizationsLayout = ({ state }: { state: TableState }) => (
-  <Container className="py-6">
-    <div className="@container">
-      <OrganizationsTable state={state} />
+const OrganizationsLayout = ({
+  state,
+  onCreate,
+}: {
+  state: ListState;
+  onCreate?: () => void;
+}) => (
+  <Container className="py-8 pb-16">
+    <div className="max-w-5xl">
+      <WorkspaceList state={state} onCreate={onCreate} />
     </div>
   </Container>
 );
@@ -167,12 +157,9 @@ const OrganizationsLayout = ({ state }: { state: TableState }) => (
 /** Who is in each organization: a list, "error", or absent while loading. */
 type People = Record<string, OrganizationMember[] | "error">;
 
-/** Beyond this many rows the table stops asking who is in each one. */
-const PEOPLE_ROWS = 12;
-
 /**
- * The members of each organization the user manages, one request per row.
- * A row that fails shows "—": the count is a convenience, not the page.
+ * Fetches member counts for each manageable organization. Failures degrade
+ * silently because the count is supplemental metadata.
  */
 const usePeople = (organizationIds: string[]) => {
   const key = organizationIds.slice(0, PEOPLE_ROWS).join(",");
@@ -197,174 +184,223 @@ const usePeople = (organizationIds: string[]) => {
   return people;
 };
 
-/** The head count, or "—" when it could not be read. */
-const PeopleCell = ({ members }: { members: People[string] | undefined }) => {
-  if (members === undefined) return <Skeleton className="h-4 w-8" />;
-  if (members === "error") {
-    return (
-      <span className={mutedText}>
-        <span aria-hidden="true">—</span>
-        <span className="sr-only">Unknown</span>
-      </span>
-    );
-  }
-  return (
-    <span className="tabular-nums">{members.length.toLocaleString()}</span>
-  );
+const memberCountLabel = (members: People[string] | undefined) => {
+  if (!Array.isArray(members)) return null;
+  const n = members.length;
+  return `${n.toLocaleString()} member${n === 1 ? "" : "s"}`;
 };
 
-const COLUMNS = [
-  "",
-  "hidden @2xl:table-cell",
-  "",
-  "hidden sm:table-cell",
-  "w-10",
-];
-
-/** Your organizations. Empty and loading keep the same columns. */
-const OrganizationsTable = ({ state }: { state: TableState }) => {
+const WorkspaceList = ({
+  state,
+  onCreate,
+}: {
+  state: ListState;
+  onCreate?: () => void;
+}) => {
+  const [query, setQuery] = useState("");
   const organizations = state.status === "ready" ? state.data : [];
+  const showSearch = organizations.length >= SEARCH_THRESHOLD;
+  const needle = showSearch ? query.trim().toLowerCase() : "";
+
+  const visible = needle
+    ? organizations.filter(
+        (org) =>
+          org.name.toLowerCase().includes(needle) ||
+          org.slug.toLowerCase().includes(needle),
+      )
+    : organizations;
+
   const people = usePeople(
     organizations.filter((o) => canManage(o.role)).map((o) => o.id),
   );
 
-  return (
-    <Panel className="min-w-0 overflow-hidden">
-      <PanelHeader
-        title="Your organizations"
-        count={state.status === "ready" ? organizations.length : null}
+  if (state.status === "loading") {
+    return (
+      <div role="status" aria-label="Loading organizations" className="space-y-4">
+        <Skeleton className="h-4 w-28" />
+        <ul className="divide-y divide-brand-ink/10 border-t border-brand-ink/10">
+          {[0, 1, 2].map((row) => (
+            <li
+              key={row}
+              aria-hidden="true"
+              className="flex items-center justify-between gap-4 py-4"
+            >
+              <div className="flex min-w-0 items-center gap-4">
+                <Skeleton className="h-11 w-11 shrink-0 rounded-box" />
+                <div className="space-y-2">
+                  <Skeleton className="h-4 w-44 max-w-full" />
+                  <Skeleton className="h-3 w-56 max-w-full" />
+                </div>
+              </div>
+              <Skeleton className="hidden h-4 w-28 sm:block" />
+            </li>
+          ))}
+        </ul>
+      </div>
+    );
+  }
+
+  if (organizations.length === 0) {
+    return (
+      <EmptyState
+        title="No organizations yet"
+        description="Create your first organization to configure an AI assistant, index knowledge, and invite teammates."
+        action={
+          onCreate ? (
+            <button type="button" onClick={onCreate} className={buttonPrimary}>
+              <Plus aria-hidden="true" className="h-4 w-4" />
+              New organization
+            </button>
+          ) : undefined
+        }
       />
-      <table className={tableLook}>
-        <caption className="sr-only">Your organizations</caption>
-        <thead>
-          <tr>
-            <th scope="col" className={clsx(thLook, "w-full")}>
-              Organization
-            </th>
-            <th
-              scope="col"
-              className={clsx(thLook, "hidden w-24 text-right @2xl:table-cell")}
-            >
-              Members
-            </th>
-            <th scope="col" className={clsx(thLook, "w-28 sm:w-44")}>
-              Your role
-            </th>
-            <th
-              scope="col"
-              className={clsx(thLook, "hidden w-36 sm:table-cell")}
-            >
-              Created
-            </th>
-            <th scope="col" className={clsx(thLook, "w-10")}>
-              <span className="sr-only">Open</span>
-            </th>
-          </tr>
-        </thead>
-        <tbody aria-busy={state.status === "loading"}>
-          {state.status === "loading" && <SkeletonRows columns={COLUMNS} />}
+    );
+  }
 
-          {state.status === "ready" && organizations.length === 0 && (
-            <EmptyTableRow colSpan={5} title="No organizations yet">
-              Create your first one with{" "}
-              <span className="font-medium text-brand-ink">
-                New organization
-              </span>{" "}
-              at the top of this page.
-            </EmptyTableRow>
-          )}
+  const totalLabel = `${organizations.length.toLocaleString()} workspace${organizations.length === 1 ? "" : "s"}`;
 
-          {organizations.map((organization, index) => {
+  return (
+    <div className="space-y-3">
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <p className="text-xs text-brand-ink-subtle tabular-nums">
+          {needle
+            ? `Showing ${visible.length.toLocaleString()} of ${totalLabel}`
+            : totalLabel}
+        </p>
+        {showSearch && (
+          <SearchInput
+            label="Search organizations"
+            placeholder="Search workspaces"
+            value={query}
+            onChange={setQuery}
+            className="sm:w-64"
+          />
+        )}
+      </div>
+
+      {visible.length === 0 ? (
+        <div className="border-t border-brand-ink/10 py-12 text-center">
+          <p className="text-sm font-medium text-brand-ink">
+            No matching workspaces
+          </p>
+          <p className={clsx("mt-1 text-xs", mutedText)}>
+            No organizations match &ldquo;{query.trim()}&rdquo;.{" "}
+            <button
+              type="button"
+              onClick={() => setQuery("")}
+              className={textLink}
+            >
+              Clear search
+            </button>
+          </p>
+        </div>
+      ) : (
+        <ul
+          aria-label="Organizations"
+          className="divide-y divide-brand-ink/10 border-t border-brand-ink/10"
+        >
+          {visible.map((organization, index) => {
             const manageable = canManage(organization.role);
+            const memberState =
+              manageable && index < PEOPLE_ROWS
+                ? people[organization.id]
+                : undefined;
+            const memberText = memberCountLabel(memberState);
+            const loadingMembers =
+              manageable && index < PEOPLE_ROWS && memberState === undefined;
+
             return (
-              <tr
+              <li
                 key={organization.id}
-                style={{ "--row": index } as React.CSSProperties}
                 className={clsx(
-                  "console-row-in",
-                  rowLook,
+                  "group relative -mx-3 flex items-center justify-between gap-4 px-3 py-4 transition-colors duration-150 sm:-mx-4 sm:px-4",
                   manageable &&
-                    "group relative cursor-pointer hover:bg-brand-wash/60 has-[a:focus-visible]:bg-brand-wash/60",
+                    "cursor-pointer hover:bg-brand-mist/70 has-[a:focus-visible]:bg-brand-mist/70",
                 )}
               >
-                {/* max-w-0 lets the name truncate instead of widening the table. */}
-                <td className={clsx(tdLook, "w-full max-w-0")}>
-                  <div className="flex items-center gap-3">
-                    <Avatar
-                      name={organization.name}
-                      src={organization.logoUrl}
-                      shape="square"
-                    />
-                    <div className="min-w-0">
-                      {manageable ? (
-                        // The link covers the whole row, and so does its
-                        // focus ring.
-                        <Link
-                          href={organizationPath(organization.id)}
-                          className="block truncate font-medium after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-brand-teal"
-                        >
-                          {organization.name}
-                        </Link>
-                      ) : (
-                        <p className="truncate font-medium">
-                          {organization.name}
-                        </p>
-                      )}
-                      <p
+                <div className="flex min-w-0 flex-1 items-center gap-4">
+                  <Avatar
+                    name={organization.name}
+                    src={organization.logoUrl}
+                    shape="square"
+                    className="h-11 w-11 rounded-box text-sm"
+                  />
+
+                  <div className="min-w-0 flex-1">
+                    {manageable ? (
+                      <Link
+                        href={organizationPath(organization.id)}
+                        className="block truncate text-[15px] leading-6 font-semibold tracking-[-0.01em] text-brand-ink after:absolute after:inset-0 focus-visible:outline-none focus-visible:after:rounded-box focus-visible:after:outline-2 focus-visible:after:-outline-offset-2 focus-visible:after:outline-primary-700"
+                      >
+                        {organization.name}
+                      </Link>
+                    ) : (
+                      <p className="truncate text-[15px] leading-6 font-semibold tracking-[-0.01em] text-brand-ink">
+                        {organization.name}
+                      </p>
+                    )}
+
+                    <div className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-xs text-brand-ink-muted">
+                      <span
                         translate="no"
-                        className={clsx("truncate text-xs", mutedText)}
+                        className="truncate font-receipt text-brand-ink-subtle"
                       >
                         {organization.slug}
-                      </p>
+                      </span>
+
+                      <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                        <span aria-hidden="true" className="text-brand-ink-faint">
+                          ·
+                        </span>
+                        <span>{roleLabel(organization.role)}</span>
+                      </span>
+
+                      {loadingMembers ? (
+                        <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                          <span
+                            aria-hidden="true"
+                            className="text-brand-ink-faint"
+                          >
+                            ·
+                          </span>
+                          <Skeleton className="inline-block h-3 w-14 align-middle" />
+                        </span>
+                      ) : memberText ? (
+                        <span className="inline-flex items-center gap-2 whitespace-nowrap">
+                          <span
+                            aria-hidden="true"
+                            className="text-brand-ink-faint"
+                          >
+                            ·
+                          </span>
+                          <span className="tabular-nums">{memberText}</span>
+                        </span>
+                      ) : null}
                     </div>
                   </div>
-                </td>
-                <td
-                  className={clsx(tdLook, "hidden text-right @2xl:table-cell")}
-                >
-                  {manageable && index < PEOPLE_ROWS ? (
-                    <PeopleCell members={people[organization.id]} />
-                  ) : (
-                    // Members can't list who else is in it; neither can we
-                    // beyond the first rows.
-                    <PeopleCell members="error" />
-                  )}
-                </td>
-                <td className={tdLook}>
-                  <span className="flex items-center gap-2 whitespace-nowrap">
-                    <RoleBadge role={organization.role} />
-                    {!manageable && (
-                      <span
-                        className={clsx("hidden text-xs sm:inline", mutedText)}
-                      >
-                        View only
-                      </span>
-                    )}
-                  </span>
-                </td>
-                <td
-                  className={clsx(
-                    tdLook,
-                    "hidden whitespace-nowrap sm:table-cell",
-                    mutedText,
-                  )}
-                >
-                  <ConsoleDate iso={organization.createdAt} />
-                </td>
-                <td className={clsx(tdLook, "w-10 pl-0")}>
+                </div>
+
+                <div className="shrink-0">
                   {manageable ? (
-                    <ChevronRight
+                    <span
                       aria-hidden="true"
-                      className="ml-auto h-4 w-4 text-brand-ink-faint transition-[translate,color] duration-150 group-hover:translate-x-[3px] group-hover:text-primary-700 motion-reduce:transition-none"
-                    />
-                  ) : null}
-                </td>
-              </tr>
+                      className="inline-flex items-center gap-1.5 text-[13px] font-medium text-brand-ink-muted transition-colors duration-150 group-hover:text-primary-700"
+                    >
+                      <span className="hidden sm:inline">Open workspace</span>
+                      <ArrowRight className="h-4 w-4 transition-transform duration-150 group-hover:translate-x-0.5 motion-reduce:transition-none" />
+                    </span>
+                  ) : (
+                    <span className="text-xs text-brand-ink-subtle">
+                      View only
+                    </span>
+                  )}
+                </div>
+              </li>
             );
           })}
-        </tbody>
-      </table>
-    </Panel>
+        </ul>
+      )}
+    </div>
   );
 };
 
@@ -448,8 +484,8 @@ const CreateOrganizationModal = ({
       title="New organization"
       description="Name it after your business. You can invite your team next."
     >
-      <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-        <Field label="Name" htmlFor="organization-name" error={errors.name}>
+      <form onSubmit={submit} noValidate className="flex flex-col gap-5">
+        <Field label="Name" htmlFor="organization-name" required error={errors.name}>
           <input
             id="organization-name"
             name="name"
@@ -472,7 +508,7 @@ const CreateOrganizationModal = ({
         </Field>
 
         {!editingSlug ? (
-          <p className={clsx("-mt-2 text-xs", mutedText)}>
+          <p className={clsx("-mt-2.5 text-xs", mutedText)}>
             {slug ? (
               <>
                 Slug:{" "}
@@ -483,7 +519,7 @@ const CreateOrganizationModal = ({
             <button
               type="button"
               onClick={() => setEditingSlug(true)}
-              className="font-medium text-primary-700 underline decoration-current/30 underline-offset-4 hover:decoration-current"
+              className="font-medium text-primary-700 hover:underline underline-offset-4"
             >
               {slug ? "Change" : "Set a custom slug"}
             </button>
@@ -520,7 +556,7 @@ const CreateOrganizationModal = ({
           </Field>
         )}
 
-        <div className="mt-1 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <div className="flex flex-col-reverse gap-2 border-t border-brand-ink/10 pt-4 sm:flex-row sm:justify-end">
           <button
             type="button"
             onClick={close}

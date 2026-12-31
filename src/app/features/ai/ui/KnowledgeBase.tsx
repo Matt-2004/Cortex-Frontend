@@ -1,15 +1,20 @@
 /**
- * Console knowledge base screen: add content, see an organization's uploaded
- * documents, and crawl/inspect websites at `/console/knowledge?tab=url`.
+ * Console Knowledge Base screen: unified source management across uploaded
+ * files, crawled websites (`?tab=url`), and pasted text.
  */
 "use client";
 
-import { Suspense, useState } from "react";
+import { Suspense, useId, useState } from "react";
 import Link from "next/link";
 import { MessageSquare } from "lucide-react";
 import { Container } from "@/app/features/landing/ui/primitives";
 import { PageHeader, SignedIn } from "@/app/features/console/ui/ConsoleShell";
-import { Skeleton, buttonSecondary } from "@/app/features/console/ui/consoleUi";
+import {
+  Skeleton,
+  Tabs,
+  buttonSecondary,
+  type TabItem,
+} from "@/app/features/console/ui/consoleUi";
 import { useConsoleSection } from "@/app/features/console/hooks/useConsoleSection";
 import { useGuardOrganizationSwitch } from "@/app/features/console/ui/OrganizationChoice";
 import type { Organization } from "@/app/features/organizations/types/organization.types";
@@ -26,32 +31,30 @@ import { CrawledWebsitesPanel } from "./CrawledWebsitesPanel";
 
 const noRefresh = () => undefined;
 
-const header = (
-  <PageHeader
-    title="Knowledge base"
-    description="The documents and websites your assistant answers from. It only uses what’s here, and says so when something isn’t covered."
-    actions={
-      <Link href="/console/chat" className={buttonSecondary}>
-        <MessageSquare
-          aria-hidden="true"
-          className="h-4 w-4 text-primary-700"
-        />
-        Test in chat
-      </Link>
-    }
-  />
+const DESCRIPTION =
+  "Manage the documents, websites, and text passages your assistant uses for grounded answers.";
+
+const headerActions = (
+  <Link href="/console/chat" className={buttonSecondary}>
+    <MessageSquare aria-hidden="true" className="h-3.5 w-3.5 text-primary-700" />
+    Test in Playground
+  </Link>
 );
 
 const knowledgeFallback = (
   <>
-    {header}
-    <Container className="py-8 sm:py-10">
-      <Skeleton className="h-56 w-full rounded-card" />
+    <PageHeader
+      title="Knowledge base"
+      description={DESCRIPTION}
+      actions={headerActions}
+    />
+    <Container className="py-6">
+      <Skeleton className="h-56 w-full rounded-box" />
     </Container>
   </>
 );
 
-/** /console/knowledge — what the assistant answers from. */
+/** /console/knowledge — source management for the active organization. */
 export const KnowledgeBase = () => (
   <SignedIn fallback={knowledgeFallback}>
     <Suspense fallback={knowledgeFallback}>
@@ -62,93 +65,149 @@ export const KnowledgeBase = () => (
 
 const Knowledge = () => {
   const [tab, setTab] = useConsoleSection("/console/knowledge");
-  // Uploaded files and crawled websites belong to the active organization.
+  const tabsId = useId();
   const organizations = useOrganizationPicker();
   const [uploading, setUploading] = useState(false);
   useGuardOrganizationSwitch(uploading);
   const selected = organizations.selected;
 
+  if (selected) {
+    return (
+      <OrganizationKnowledge
+        key={selected.id}
+        organization={selected}
+        tab={tab}
+        onTabChange={setTab}
+        onBusyChange={setUploading}
+        tabsId={tabsId}
+      />
+    );
+  }
+
+  const baseTabs: TabItem<ContentTab>[] = [
+    { id: "upload", label: "Upload files" },
+    { id: "url", label: "Website" },
+    { id: "text", label: "Paste text" },
+  ];
+
   return (
     <>
-      {header}
-      <Container className="flex flex-col gap-6 py-8 sm:py-10">
-        {selected ? (
-          <OrganizationKnowledge
-            // A fresh mount per organization: immediately clears previous org's
-            // files, crawled websites, details cache, and active pollers.
-            key={selected.id}
-            organization={selected}
-            tab={tab}
-            onTabChange={setTab}
-            onBusyChange={setUploading}
-          />
-        ) : (
-          <AddContentPanel
-            onAdded={noRefresh}
-            activeTab={tab}
-            onTabChange={setTab}
-            uploadTab={
-              <DocumentUploadUnavailable
-                status={
-                  organizations.resource.status === "ready"
-                    ? "none"
-                    : organizations.resource.status
-                }
-                message={
-                  organizations.resource.status === "error"
-                    ? organizations.resource.error.message
-                    : undefined
-                }
-                onRetry={organizations.retry}
-              />
-            }
-          />
-        )}
+      <PageHeader
+        title="Knowledge base"
+        description={DESCRIPTION}
+        actions={headerActions}
+      >
+        <Tabs
+          items={baseTabs}
+          active={tab}
+          onChange={setTab}
+          ariaLabel="Knowledge source type"
+          idPrefix={tabsId}
+          className="-mx-2.5"
+        />
+      </PageHeader>
+      <Container className="flex flex-col gap-8 py-6 pb-12">
+        <AddContentPanel
+          onAdded={noRefresh}
+          activeTab={tab}
+          onTabChange={setTab}
+          tabsIdPrefix={tabsId}
+          uploadTab={
+            <DocumentUploadUnavailable
+              status={
+                organizations.resource.status === "ready"
+                  ? "none"
+                  : organizations.resource.status
+              }
+              message={
+                organizations.resource.status === "error"
+                  ? organizations.resource.error.message
+                  : undefined
+              }
+              onRetry={organizations.retry}
+            />
+          }
+        />
       </Container>
     </>
   );
 };
 
-/**
- * Organization-scoped knowledge base content: upload files, website crawl
- * history (at `?tab=url`), and the uploaded files list.
- */
 const OrganizationKnowledge = ({
   organization,
   tab,
   onTabChange,
   onBusyChange,
+  tabsId,
 }: {
   organization: Organization;
   tab: ContentTab;
   onTabChange: (next: ContentTab) => void;
   onBusyChange: (busy: boolean) => void;
+  tabsId: string;
 }) => {
   const documents = useOrganizationDocuments(organization);
-  const crawledWebsites = useCrawledWebsites(organization.id, tab === "url");
+  const crawledWebsites = useCrawledWebsites(organization.id, true);
+
+  const docCount =
+    documents.resource.status === "ready"
+      ? documents.resource.data.length
+      : null;
+  const siteCount =
+    crawledWebsites.listState.status === "ready"
+      ? crawledWebsites.websites.length
+      : null;
+
+  const tabs: TabItem<ContentTab>[] = [
+    { id: "upload", label: "Upload files", count: docCount },
+    { id: "url", label: "Website", count: siteCount },
+    { id: "text", label: "Paste text" },
+  ];
 
   return (
     <>
-      <AddContentPanel
-        onAdded={noRefresh}
-        activeTab={tab}
-        onTabChange={onTabChange}
-        onStartCrawl={crawledWebsites.submitCrawl}
-        uploadTab={
-          <DocumentUploadTab
-            organization={organization}
-            onSettled={documents.refresh}
-            onBusyChange={onBusyChange}
-          />
-        }
-      />
-      {tab === "url" && (
-        <CrawledWebsitesPanel
-          organization={organization}
-          crawledWebsites={crawledWebsites}
+      <PageHeader
+        title="Knowledge base"
+        description={`Sources indexed for ${organization.name.replace(/\.+$/, "")}. Answers stay grounded in ready files and crawled websites.`}
+        actions={headerActions}
+      >
+        <Tabs
+          items={tabs}
+          active={tab}
+          onChange={onTabChange}
+          ariaLabel="Knowledge source type"
+          idPrefix={tabsId}
+          className="-mx-2.5"
         />
-      )}
-      <DocumentsPanel organization={organization} documents={documents} />
+      </PageHeader>
+
+      <Container className="flex flex-col gap-8 py-6 pb-12">
+        <AddContentPanel
+          onAdded={noRefresh}
+          activeTab={tab}
+          onTabChange={onTabChange}
+          onStartCrawl={crawledWebsites.submitCrawl}
+          tabsIdPrefix={tabsId}
+          uploadTab={
+            <DocumentUploadTab
+              organization={organization}
+              onSettled={documents.refresh}
+              onBusyChange={onBusyChange}
+            />
+          }
+        />
+
+        {tab === "upload" && (
+          <DocumentsPanel organization={organization} documents={documents} />
+        )}
+
+        {tab === "url" && (
+          <CrawledWebsitesPanel
+            organization={organization}
+            crawledWebsites={crawledWebsites}
+          />
+        )}
+      </Container>
     </>
   );
 };

@@ -1,4 +1,9 @@
+/**
+ * Step 2 fields for the catalog connection wizard: response array paths,
+ * product fields, custom attributes, and optional variant mappings.
+ */
 import { useId } from "react";
+import { FormSection } from "@/app/features/console/ui/consoleUi";
 import type { ConnectionTest } from "../types/catalog.types";
 import type { Draft, Errors } from "../utils/settings";
 import { relativePaths } from "../utils/sample";
@@ -54,7 +59,7 @@ export function MappingFields({
     update({ variant: { ...variant, ...patch } });
 
   return (
-    <div className="divide-y divide-brand-ink/10">
+    <div className="space-y-7">
       <datalist id={id + "-arrays"}>
         {paths
           .filter((k) => k.endsWith("[0]"))
@@ -72,11 +77,15 @@ export function MappingFields({
           <option key={k} value={k} />
         ))}
       </datalist>
-      <div className="space-y-3 p-5">
-        <h3 className="text-sm font-semibold">Response paths</h3>
+
+      <FormSection
+        title="Response paths"
+        description="Locate the list of products inside your API payload."
+      >
         <div className={grid}>
           <InputField
             label="Products array"
+            optional
             list={id + "-arrays"}
             placeholder="data.products"
             value={mapping.itemsPath ?? ""}
@@ -87,6 +96,7 @@ export function MappingFields({
           {detail && (
             <InputField
               label="Detail object"
+              optional
               placeholder="product"
               value={mapping.detailPath ?? ""}
               hint="Leave blank for a root product object."
@@ -95,85 +105,97 @@ export function MappingFields({
             />
           )}
         </div>
-      </div>
-      <div className="space-y-4 p-5">
-        <div>
-          <h3 className="text-sm font-semibold">Product fields</h3>
-          <p className="mt-1 text-sm text-brand-ink-muted">
-            Use paths relative to one product. Each needs an ID, name, URL and a price with currency
-            on the product or its variants.
-          </p>
+      </FormSection>
+
+      <FormSection
+        divided
+        title="Product fields"
+        description="Use paths relative to one product. Each needs an ID, name, URL, and a price with currency on the product or its variants."
+      >
+        <div className="space-y-5">
+          <div className={grid}>
+            {productFields.map(([key, label, placeholder]) => (
+              <InputField
+                key={key}
+                label={label}
+                required={key === "externalId" || key === "name" || key === "productUrl"}
+                maxLength={key === "defaultCurrency" ? 3 : key === "productUrl" ? 1024 : 256}
+                placeholder={placeholder}
+                value={mapping[key] ?? ""}
+                error={errors[key]}
+                className={key === "defaultCurrency" ? "max-w-36" : undefined}
+                list={key === "defaultCurrency" ? undefined : id + "-products"}
+                hint={
+                  key === "productUrl"
+                    ? "Map a URL field, or enter a path like /courses/{id}. Cortex uses your Base URL and the mapped product ID."
+                    : key === "defaultCurrency"
+                      ? "Used when a currency is missing."
+                      : undefined
+                }
+                onChange={(e) => update({ [key]: e.target.value })}
+              />
+            ))}
+          </div>
+          <Pairs
+            label="Product attributes"
+            valueLabel="Field path"
+            paths={id + "-products"}
+            pairs={mapping.attributes}
+            error={errors.attributes}
+            onChange={(attributes) => update({ attributes })}
+          />
         </div>
-        <div className={grid}>
-          {productFields.map(([key, label, placeholder]) => (
-            <InputField
-              key={key}
-              label={label}
-              maxLength={key === "defaultCurrency" ? 3 : key === "productUrl" ? 1024 : 256}
-              placeholder={placeholder}
-              value={mapping[key] ?? ""}
-              error={errors[key]}
-              list={key === "defaultCurrency" ? undefined : id + "-products"}
-              hint={
-                key === "productUrl"
-                  ? "Map a URL field, or enter a path like /courses/{id}. Cortex uses your Base URL and the mapped product ID."
-                  : key === "defaultCurrency" ? "Used when a currency is missing." : undefined
-              }
-              onChange={(e) => update({ [key]: e.target.value })}
-            />
-          ))}
+      </FormSection>
+
+      <FormSection
+        divided
+        title="Variants"
+        description="Optional per-option pricing and stock, such as size or color."
+      >
+        <div className="space-y-4">
+          <InputField
+            label="Variants array"
+            optional
+            placeholder="variants"
+            list={id + "-products"}
+            value={mapping.variantsPath ?? ""}
+            error={errors.variantsPath}
+            className="max-w-md"
+            hint="Use the array path inside a product to map options such as size and color."
+            onChange={(e) => update({ variantsPath: e.target.value })}
+          />
+          {mapping.variantsPath?.trim() && (
+            <>
+              <p className="text-xs text-brand-ink-muted">
+                Map each variant relative to the array item. Prices can inherit from the product.
+                Inventory is separate.
+              </p>
+              <div className={grid}>
+                {variantFields.map(([key, label, placeholder]) => (
+                  <InputField
+                    key={key}
+                    label={label}
+                    placeholder={placeholder}
+                    list={id + "-variants"}
+                    value={variant[key] ?? ""}
+                    maxLength={256}
+                    error={errors["variant." + key]}
+                    onChange={(e) => editVariant({ [key]: e.target.value })}
+                  />
+                ))}
+              </div>
+              <Pairs
+                label="Variant attributes"
+                valueLabel="Field path"
+                paths={id + "-variants"}
+                pairs={variant.attributes}
+                error={errors["variant.attributes"]}
+                onChange={(attributes) => editVariant({ attributes })}
+              />
+            </>
+          )}
         </div>
-        <Pairs
-          label="Product attributes"
-          valueLabel="Field path"
-          paths={id + "-products"}
-          pairs={mapping.attributes}
-          error={errors.attributes}
-          onChange={(attributes) => update({ attributes })}
-        />
-      </div>
-      <div className="space-y-4 p-5">
-        <InputField
-          label="Variants array"
-          optional
-          placeholder="variants"
-          list={id + "-products"}
-          value={mapping.variantsPath ?? ""}
-          error={errors.variantsPath}
-          hint="Use the array path inside a product to map options such as size and color."
-          onChange={(e) => update({ variantsPath: e.target.value })}
-        />
-        {mapping.variantsPath?.trim() && (
-          <>
-            <p className="text-sm text-brand-ink-muted">
-              Map each variant relative to the array item. Prices can inherit from the product.
-              Inventory is separate.
-            </p>
-            <div className={grid}>
-              {variantFields.map(([key, label, placeholder]) => (
-                <InputField
-                  key={key}
-                  label={label}
-                  placeholder={placeholder}
-                  list={id + "-variants"}
-                  value={variant[key] ?? ""}
-                  maxLength={256}
-                  error={errors["variant." + key]}
-                  onChange={(e) => editVariant({ [key]: e.target.value })}
-                />
-              ))}
-            </div>
-            <Pairs
-              label="Variant attributes"
-              valueLabel="Field path"
-              paths={id + "-variants"}
-              pairs={variant.attributes}
-              error={errors["variant.attributes"]}
-              onChange={(attributes) => editVariant({ attributes })}
-            />
-          </>
-        )}
-      </div>
+      </FormSection>
     </div>
   );
 }

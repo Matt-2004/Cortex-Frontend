@@ -1,12 +1,21 @@
 /**
- * Knowledge base panel for adding content: upload files, crawl a website, or
- * paste text. Syncs the active tab with `?tab=url` via `useConsoleSection`.
+ * Knowledge base source input surface: upload files, crawl a website, or paste
+ * text. Uses a flat layout without outer card boxes and keeps upload and crawl
+ * panels mounted (`hidden`) so active uploads and inputs survive tab switches.
  */
 "use client";
 
 import { useId, useState, type ReactNode } from "react";
 import { clsx } from "clsx";
-import { AlertTriangle, Globe, Loader2, Type, UploadCloud } from "lucide-react";
+import { Globe } from "lucide-react";
+import {
+  Field,
+  FormActions,
+  Spinner,
+  buttonPrimary,
+  inputLook,
+  textareaLook,
+} from "@/app/features/console/ui/consoleUi";
 import { useConsoleSection } from "@/app/features/console/hooks/useConsoleSection";
 import { ApiError } from "@/app/shared/utils/errors/apiError";
 import { addText, AiApiError } from "../api/aiApi";
@@ -24,23 +33,12 @@ const errorMessage = (error: unknown) => {
   return "Something went wrong. Please try again.";
 };
 
-const inputClass =
-  "w-full rounded-control border border-brand-ink/15 bg-white px-3 py-2.5 text-sm text-brand-ink placeholder:text-brand-ink-subtle focus:border-primary-700 focus:ring-3 focus:ring-brand-teal/25 focus:outline-none";
-
-const primaryButtonClass =
-  "inline-flex items-center justify-center gap-2 rounded-control bg-brand-teal px-4 py-2.5 text-sm font-semibold text-brand-ink transition-colors hover:bg-primary-400 disabled:cursor-not-allowed disabled:opacity-50";
-
-/**
- * Upload files goes to the Cortex backend (documents of an organization) and
- * comes in as `uploadTab`; Website submits full-site crawls into the
- * organization's crawled-websites history; Paste text goes to the AI service.
- */
 export const AddContentPanel = ({
   onAdded,
   uploadTab,
   activeTab,
-  onTabChange,
   onStartCrawl,
+  tabsIdPrefix,
 }: {
   /** After text was added to the AI service. */
   onAdded: () => void;
@@ -49,93 +47,39 @@ export const AddContentPanel = ({
   onTabChange?: (next: ContentTab) => void;
   /** Starts an organization-scoped website crawl (HTTP 202) and tracks it in history. */
   onStartCrawl?: (url: string) => Promise<StartWebsiteCrawlResponse>;
+  /** Shared prefix for aria-labelledby / aria-controls when tabs live in PageHeader. */
+  tabsIdPrefix?: string;
 }) => {
-  const [sectionTab, setSectionTab] = useConsoleSection("/console/knowledge");
+  const [sectionTab] = useConsoleSection("/console/knowledge");
   const tab = activeTab ?? sectionTab;
-  const setTab = onTabChange ?? setSectionTab;
-  const tabsId = useId();
-
-  const tabs: { id: ContentTab; label: string; icon: typeof UploadCloud }[] = [
-    { id: "upload", label: "Upload files", icon: UploadCloud },
-    { id: "url", label: "Website", icon: Globe },
-    { id: "text", label: "Paste text", icon: Type },
-  ];
+  const fallbackId = useId();
+  const prefix = tabsIdPrefix ?? fallbackId;
 
   return (
-    <section
-      aria-labelledby={`${tabsId}-heading`}
-      className="console-glass-panel rounded-box border border-brand-ink/10 bg-white"
-    >
-      <div className="border-b border-brand-ink/10 px-5 pt-4">
-        <h2 id={`${tabsId}-heading`} className="text-base font-semibold">
-          Add content
-        </h2>
-        <div
-          role="tablist"
-          aria-label="Content type"
-          className="mt-3 flex flex-wrap gap-x-1 gap-y-2"
-        >
-          {tabs.map(({ id, label, icon: Icon }) => (
-            <button
-              key={id}
-              id={`${tabsId}-tab-${id}`}
-              role="tab"
-              type="button"
-              aria-selected={tab === id}
-              aria-controls={`${tabsId}-panel-${id}`}
-              tabIndex={tab === id ? 0 : -1}
-              onClick={() => setTab(id)}
-              onKeyDown={(e) => {
-                if (e.key !== "ArrowRight" && e.key !== "ArrowLeft") return;
-                const i = tabs.findIndex((t) => t.id === tab);
-                const next =
-                  tabs[
-                    (i + (e.key === "ArrowRight" ? 1 : tabs.length - 1)) %
-                      tabs.length
-                  ].id;
-                setTab(next);
-                document.getElementById(`${tabsId}-tab-${next}`)?.focus();
-              }}
-              className={clsx(
-                "-mb-px inline-flex shrink-0 items-center gap-2 border-b-2 whitespace-nowrap px-3 pb-2.5 text-sm font-medium transition-colors",
-                tab === id
-                  ? "border-primary-700 text-brand-ink"
-                  : "border-transparent text-brand-ink-muted hover:text-brand-ink",
-              )}
-            >
-              <Icon aria-hidden="true" className="h-4 w-4" />
-              {label}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Hidden, not unmounted, on the other tabs: unmounting would cancel
-          uploads in progress. */}
+    <section aria-label="Add knowledge source">
+      {/* Hidden, not unmounted, so uploads in progress are never cancelled. */}
       <div
         role="tabpanel"
-        id={`${tabsId}-panel-upload`}
-        aria-labelledby={`${tabsId}-tab-upload`}
+        id={`${prefix}-panel-upload`}
+        aria-labelledby={`${prefix}-tab-upload`}
         hidden={tab !== "upload"}
-        className="p-5"
       >
         {uploadTab}
       </div>
       <div
         role="tabpanel"
-        id={`${tabsId}-panel-url`}
-        aria-labelledby={`${tabsId}-tab-url`}
+        id={`${prefix}-panel-url`}
+        aria-labelledby={`${prefix}-tab-url`}
         hidden={tab !== "url"}
-        className="p-5"
+        className="border-b border-brand-ink/10 pb-6"
       >
         <WebsiteCrawlTab onStartCrawl={onStartCrawl} />
       </div>
       {tab === "text" && (
         <div
           role="tabpanel"
-          id={`${tabsId}-panel-text`}
-          aria-labelledby={`${tabsId}-tab-text`}
-          className="p-5"
+          id={`${prefix}-panel-text`}
+          aria-labelledby={`${prefix}-tab-text`}
         >
           <TextTab onAdded={onAdded} />
         </div>
@@ -179,7 +123,7 @@ const WebsiteCrawlTab = ({
       const accepted = await onStartCrawl(value);
       setUrl("");
       setNotice(
-        `Crawl started for ${accepted.website_id}. Track live indexing progress in Crawled websites below.`,
+        `Crawl queued for ${accepted.website_id}. Progress updates automatically below.`,
       );
     } catch (err) {
       setError(errorMessage(err));
@@ -189,58 +133,49 @@ const WebsiteCrawlTab = ({
   };
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-3">
-      <label htmlFor={id} className="text-sm font-medium text-brand-ink">
-        Your website URL
-      </label>
-      <div className="flex flex-col gap-2 sm:flex-row">
-        <input
-          id={id}
-          type="url"
-          inputMode="url"
-          autoComplete="url"
-          spellCheck={false}
-          placeholder="https://yourwebsite.com"
-          value={url}
-          onChange={(e) => setUrl(e.target.value)}
-          disabled={submitting || !onStartCrawl}
-          aria-invalid={error ? true : undefined}
-          aria-describedby={`${id}-hint`}
-          className={inputClass}
-        />
-        <button
-          type="submit"
-          disabled={submitting || !url.trim() || !onStartCrawl}
-          className={clsx(primaryButtonClass, "shrink-0 sm:w-40")}
-        >
-          {submitting ? (
-            <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
-          ) : (
-            <Globe aria-hidden="true" className="h-4 w-4" />
-          )}
-          {submitting ? "Starting…" : "Crawl website"}
-        </button>
-      </div>
-      <p id={`${id}-hint`} className="text-xs text-brand-ink-subtle">
-        Enter your site&rsquo;s root URL. Cortex will discover pages, extract
-        policies and products, and index them automatically.
-      </p>
-
-      {error && (
-        <div
-          role="alert"
-          className="flex items-start gap-2 rounded-box border border-status-error-border bg-status-error-bg px-3.5 py-2.5 text-sm text-status-error-text"
-        >
-          <AlertTriangle
-            aria-hidden="true"
-            className="mt-0.5 h-4 w-4 shrink-0 text-status-error"
+    <form onSubmit={submit} noValidate className="max-w-2xl space-y-2.5">
+      <Field
+        label="Website URL"
+        htmlFor={id}
+        required
+        error={error ?? undefined}
+        hint="Enter your site's root URL. Cortex discovers public pages, extracts policies and catalog items, and indexes them automatically."
+      >
+        <div className="flex flex-col gap-2 sm:flex-row">
+          <input
+            id={id}
+            type="url"
+            inputMode="url"
+            autoComplete="url"
+            spellCheck={false}
+            placeholder="https://yourwebsite.com"
+            value={url}
+            onChange={(e) => {
+              setUrl(e.target.value);
+              if (error) setError(null);
+            }}
+            disabled={submitting || !onStartCrawl}
+            aria-invalid={error ? true : undefined}
+            aria-describedby={error ? `${id}-error` : `${id}-hint`}
+            className={inputLook}
           />
-          <span>{error}</span>
+          <button
+            type="submit"
+            disabled={submitting || !url.trim() || !onStartCrawl}
+            className={clsx(buttonPrimary, "shrink-0")}
+          >
+            {submitting ? (
+              <Spinner />
+            ) : (
+              <Globe aria-hidden="true" className="h-3.5 w-3.5" />
+            )}
+            {submitting ? "Starting…" : "Crawl website"}
+          </button>
         </div>
-      )}
+      </Field>
 
       {notice && (
-        <p role="status" className="text-sm text-primary-700">
+        <p role="status" className="text-xs font-medium text-primary-700">
           {notice}
         </p>
       )}
@@ -284,57 +219,72 @@ const TextTab = ({ onAdded }: { onAdded: () => void }) => {
   };
 
   return (
-    <form onSubmit={submit} noValidate className="flex flex-col gap-3">
-      <div className="flex flex-col gap-1.5">
-        <label
-          htmlFor={`${id}-title`}
-          className="text-sm font-medium text-brand-ink-muted"
-        >
-          Title
-        </label>
+    <form onSubmit={submit} noValidate className="max-w-2xl space-y-5">
+      <div>
+        <h2 className="text-sm font-semibold tracking-[-0.01em] text-brand-ink">
+          Add text passage
+        </h2>
+        <p className="mt-0.5 text-xs text-brand-ink-muted">
+          Paste policy language, FAQ answers, or product notes directly into your
+          knowledge base.
+        </p>
+      </div>
+
+      <Field
+        label="Title"
+        htmlFor={`${id}-title`}
+        required
+        className="max-w-md"
+      >
         <input
           id={`${id}-title`}
           value={title}
           maxLength={300}
+          required
           placeholder="e.g. Refund policy"
           onChange={(e) => setTitle(e.target.value)}
-          className={inputClass}
+          className={inputLook}
         />
-      </div>
-      <div className="flex flex-col gap-1.5">
-        <label
-          htmlFor={`${id}-text`}
-          className="text-sm font-medium text-brand-ink-muted"
-        >
-          Text
-        </label>
+      </Field>
+
+      <Field
+        label="Content"
+        htmlFor={`${id}-text`}
+        required
+        hint="Plain text or Markdown. Cortex splits long passages into searchable sections automatically."
+      >
         <textarea
           id={`${id}-text`}
           value={text}
           rows={7}
-          placeholder="Paste your policy, FAQ answers or product details…"
+          required
+          placeholder="Paste policy language, FAQ answers, or internal product notes…"
           onChange={(e) => setText(e.target.value)}
-          className={clsx(inputClass, "resize-y")}
+          className={textareaLook}
         />
-      </div>
-      <div className="flex items-center justify-between gap-3">
-        <p
-          id={`${id}-status`}
-          role="status"
-          className={clsx(
-            "text-sm",
-            status?.ok ? "text-primary-700" : "text-status-error-text",
-          )}
-        >
-          {status?.text}
-        </p>
-        <button type="submit" disabled={busy} className={primaryButtonClass}>
-          {busy && (
-            <Loader2 aria-hidden="true" className="h-4 w-4 animate-spin" />
-          )}
+      </Field>
+
+      <FormActions
+        leading={
+          status ? (
+            <p
+              id={`${id}-status`}
+              role={status.ok ? "status" : "alert"}
+              className={clsx(
+                "text-xs font-medium",
+                status.ok ? "text-primary-700" : "text-status-error-text",
+              )}
+            >
+              {status.text}
+            </p>
+          ) : null
+        }
+      >
+        <button type="submit" disabled={busy} className={buttonPrimary}>
+          {busy && <Spinner />}
           {busy ? "Adding…" : "Add text"}
         </button>
-      </div>
+      </FormActions>
     </form>
   );
 };

@@ -5,10 +5,25 @@
  */
 "use client";
 
-import { useEffect, useRef, useState, type CSSProperties, type FormEvent } from "react";
+import {
+  useEffect,
+  useRef,
+  useState,
+  type CSSProperties,
+  type FormEvent,
+} from "react";
 import "./ChatWidget.css";
 import { clsx } from "clsx";
-import { ArrowLeft, ArrowUp, ChevronDown, History, Plus, Sparkles, Trash2 } from "lucide-react";
+import {
+  ArrowLeft,
+  ArrowRight,
+  ArrowUp,
+  ChevronDown,
+  History,
+  MessageSquare,
+  Plus,
+  Trash2,
+} from "lucide-react";
 import type { WidgetPosition } from "../types/chatbot.types";
 
 /** The settings as the preview paints them: already checked and resolved. */
@@ -40,8 +55,16 @@ export const ChatWidget = (props: WidgetProps) => {
   return (
     <div className="cortex-preview-viewport">
       <div
-        className={clsx("cortex-preview-widget", look.position === "bottom-left" && "cortex-preview-left")}
-        style={{ "--accent": look.color, "--on-accent": look.onColor } as CSSProperties}
+        className={clsx(
+          "cortex-preview-widget",
+          look.position === "bottom-left" && "cortex-preview-left",
+        )}
+        style={
+          {
+            "--accent": look.color,
+            "--on-accent": look.onColor,
+          } as CSSProperties
+        }
       >
         <ChatWindow {...props} />
         <button
@@ -52,19 +75,9 @@ export const ChatWidget = (props: WidgetProps) => {
           aria-label={open ? "Close chat" : "Open chat"}
         >
           {open ? (
-            <ChevronDown />
+            <ChevronDown aria-hidden="true" />
           ) : (
-            <svg
-              aria-hidden="true"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            >
-              <path d="M21 11.5a9 9 0 0 1-13.3 8L3 21l1.5-4.7A9 9 0 1 1 21 11.5zM8 12q4 4 8 0" />
-            </svg>
+            <MessageSquare aria-hidden="true" />
           )}
         </button>
       </div>
@@ -106,7 +119,7 @@ const ChatWindow = ({ look, open, onOpenChange }: WidgetProps) => {
         ...current,
         {
           from: "assistant",
-          text: `This is a preview. Once your chatbot is live, I'll answer from ${look.organizationName}'s documents and show the source.`,
+          text: `This is a preview. Once your chatbot is live, I'll answer from ${look.organizationName}'s knowledge base and cite the source.`,
         },
       ]);
     }, REPLY_DELAY_MS);
@@ -148,80 +161,147 @@ const ChatWindow = ({ look, open, onOpenChange }: WidgetProps) => {
   return (
     <>
       {open && (
-        <section role="dialog" aria-label={look.name + " chat preview"}>
-          <header>
+        <section
+          role="dialog"
+          aria-label={look.name + " chat preview"}
+          className="cortex-preview-panel"
+        >
+          <header className="cortex-preview-header">
             <span className="cortex-preview-avatar" aria-hidden="true">
               {look.name.charAt(0).toUpperCase()}
             </span>
             <div className="cortex-preview-title">
               <h2>{look.name}</h2>
-              <small><Sparkles /> AI assistant</small>
+              <small>AI assistant</small>
             </div>
-            <button type="button" aria-label={toggleHistory} title={toggleHistory}
-              onClick={() => setBrowsing(!browsing)}>
-              {browsing ? <ArrowLeft /> : <History />}
-            </button>
-            <button type="button" aria-label="New chat" title="New chat" onClick={() => switchChat()}>
-              <Plus />
-            </button>
-            <button type="button" aria-label="Minimize chat" onClick={() => onOpenChange(false)}>
-              <ChevronDown />
-            </button>
+            <div className="cortex-preview-header-actions">
+              <button
+                type="button"
+                aria-label={toggleHistory}
+                title={toggleHistory}
+                onClick={() => setBrowsing(!browsing)}
+              >
+                {browsing ? (
+                  <ArrowLeft aria-hidden="true" />
+                ) : (
+                  <History aria-hidden="true" />
+                )}
+              </button>
+              <button
+                type="button"
+                aria-label="New chat"
+                title="New chat"
+                onClick={() => switchChat()}
+              >
+                <Plus aria-hidden="true" />
+              </button>
+              <button
+                type="button"
+                aria-label="Minimize chat"
+                title="Minimize"
+                onClick={() => onOpenChange(false)}
+              >
+                <ChevronDown aria-hidden="true" />
+              </button>
+            </div>
           </header>
+
           <div className="cortex-preview-thread">
             {browsing ? (
               <div className="cortex-preview-archive">
-                <h3>Conversations</h3>
-                <small>Only chats from this preview are shown.</small>
-                <button type="button" className="cortex-preview-action" onClick={() => switchChat()}>
-                  + New chat
-                </button>
-                {chats.map((chat, index) => (
-                  <div key={index} className="cortex-preview-entry">
-                    <button type="button" onClick={() => {
-                      if (chat === messages) setBrowsing(false);
-                      else switchChat(history.indexOf(chat));
-                    }}>
-                      {chat[0].text}
-                    </button>
-                    <button
-                      type="button"
-                      aria-label={`Delete conversation: ${chat[0].text}`}
-                      title="Delete conversation"
-                      onClick={() => deleteChat(chat)}
-                    >
-                      <Trash2 aria-hidden="true" />
-                    </button>
+                <div className="cortex-preview-archive-head">
+                  <div>
+                    <h3>Conversations</h3>
+                    <small>Preview conversations only.</small>
                   </div>
-                ))}
+                  <button
+                    type="button"
+                    className="cortex-preview-new-btn"
+                    onClick={() => switchChat()}
+                  >
+                    New chat
+                  </button>
+                </div>
+                {chats.length === 0 ? (
+                  <p className="cortex-preview-archive-empty">
+                    No conversations yet.
+                  </p>
+                ) : (
+                  <ul className="cortex-preview-archive-list">
+                    {chats.map((chat, index) => (
+                      <li key={index} className="cortex-preview-entry">
+                        <button
+                          type="button"
+                          className="cortex-preview-entry-open"
+                          onClick={() => {
+                            if (chat === messages) setBrowsing(false);
+                            else switchChat(history.indexOf(chat));
+                          }}
+                        >
+                          {chat[0].text}
+                        </button>
+                        <button
+                          type="button"
+                          className="cortex-preview-entry-delete"
+                          aria-label={`Delete conversation: ${chat[0].text}`}
+                          title="Delete conversation"
+                          onClick={() => deleteChat(chat)}
+                        >
+                          <Trash2 aria-hidden="true" />
+                        </button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
               </div>
             ) : (
-              <Conversation look={look} messages={messages} typing={typing} scroller={scroller} send={send} />
+              <Conversation
+                look={look}
+                messages={messages}
+                typing={typing}
+                scroller={scroller}
+                send={send}
+              />
             )}
           </div>
+
           {!browsing && (
-            <form onSubmit={submit}>
-              <textarea
-                aria-label="Message"
-                placeholder="Ask a question…"
-                rows={1}
-                value={text}
-                onChange={(event) => setText(event.target.value)}
-                onKeyDown={(event) => {
-                  if (event.key === "Enter" && !event.shiftKey && !event.nativeEvent.isComposing) {
-                    event.preventDefault();
-                    send(text);
-                  }
-                }}
-                autoComplete="off"
-                style={{ fieldSizing: "content", height: "auto", minHeight: 38 }}
-              />
-              <button type="submit" aria-label="Send" disabled={!text.trim() || typing}>
-                <ArrowUp />
-              </button>
-            </form>
+            <div className="cortex-preview-composer-wrap">
+              <form onSubmit={submit} className="cortex-preview-composer">
+                <textarea
+                  aria-label="Message"
+                  placeholder="Ask a question…"
+                  rows={1}
+                  value={text}
+                  onChange={(event) => setText(event.target.value)}
+                  onKeyDown={(event) => {
+                    if (
+                      event.key === "Enter" &&
+                      !event.shiftKey &&
+                      !event.nativeEvent.isComposing
+                    ) {
+                      event.preventDefault();
+                      send(text);
+                    }
+                  }}
+                  autoComplete="off"
+                  style={{ fieldSizing: "content", height: "auto", minHeight: 28 }}
+                />
+                <button
+                  type="submit"
+                  className="cortex-preview-send"
+                  aria-label="Send"
+                  disabled={!text.trim() || typing}
+                >
+                  <ArrowUp aria-hidden="true" />
+                </button>
+              </form>
+            </div>
           )}
-          <footer>Powered by <strong>Cortex</strong></footer>
+
+          <footer className="cortex-preview-footer">
+            Powered by <strong>Cortex</strong>
+          </footer>
         </section>
       )}
     </>
@@ -229,36 +309,74 @@ const ChatWindow = ({ look, open, onOpenChange }: WidgetProps) => {
 };
 
 const Conversation = ({
-  look, messages, typing, scroller, send,
+  look,
+  messages,
+  typing,
+  scroller,
+  send,
 }: {
   look: WidgetLook;
   messages: Message[];
   typing: boolean;
   send: (question: string) => void;
   scroller: React.RefObject<HTMLDivElement | null>;
-}) => (
-  <div ref={scroller} aria-live="polite" className="cortex-preview-log">
-    <p>{look.welcomeMessage}</p>
-    {!messages.length && look.questions.length > 0 && (
-      <ul aria-label="Suggested questions" className="cortex-preview-questions">
-        {look.questions.map((question) => (
-          <li key={question}>
-            <button type="button" onClick={() => send(question)}>
-              {question}
-            </button>
-          </li>
+}) => {
+  const started = messages.length > 0;
+
+  return (
+    <div ref={scroller} aria-live="polite" className="cortex-preview-log">
+      <div className="cortex-preview-messages">
+        <p className="cortex-preview-bubble cortex-preview-assistant">
+          {look.welcomeMessage}
+        </p>
+
+        {!started && look.questions.length > 0 && (
+          <div className="cortex-preview-questions-group">
+            <span className="cortex-preview-questions-label">Suggested</span>
+            <ul
+              aria-label="Suggested questions"
+              className="cortex-preview-questions"
+            >
+              {look.questions.map((question) => (
+                <li key={question}>
+                  <button type="button" onClick={() => send(question)}>
+                    <span>{question}</span>
+                    <ArrowRight
+                      aria-hidden="true"
+                      className="cortex-preview-arrow"
+                    />
+                  </button>
+                </li>
+              ))}
+            </ul>
+          </div>
+        )}
+
+        {messages.map((message, index) => (
+          <p
+            key={index}
+            className={clsx(
+              "cortex-preview-bubble",
+              message.from === "visitor"
+                ? "cortex-preview-visitor"
+                : "cortex-preview-assistant",
+            )}
+          >
+            {message.text}
+          </p>
         ))}
-      </ul>
-    )}
-    {messages.map((message, index) => (
-      <p key={index} className={message.from === "visitor" ? "cortex-preview-visitor" : undefined}>
-        {message.text}
-      </p>
-    ))}
-    {typing && (
-      <p role="status" aria-label={look.name + " is typing"} className="cortex-preview-typing">
-        <span /><span /><span />
-      </p>
-    )}
-  </div>
-);
+        {typing && (
+          <p
+            role="status"
+            aria-label={look.name + " is typing"}
+            className="cortex-preview-bubble cortex-preview-assistant cortex-preview-typing"
+          >
+            <span />
+            <span />
+            <span />
+          </p>
+        )}
+      </div>
+    </div>
+  );
+};

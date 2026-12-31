@@ -1,5 +1,127 @@
-/** Applies console text size, compact spacing, motion and sidebar behavior. */
-.console-org-picker + nav[aria-label="Console"] { margin-top: 1rem; }
+/**
+ * Console design tokens, typography scale, compact density, dark-mode surface
+ * overrides, motion preferences, and collapsible sidebar rail behavior.
+ * Scoped strictly under `.console-theme` so the public landing page is unaffected.
+ */
+
+.console-theme {
+  /* Crisp enterprise geometry (Linear / Vercel / Stripe restraint) */
+  --corner-badge: 4px;
+  --corner-control: 6px;
+  --corner-box: 8px;
+  --corner-card: 8px;
+
+  /* Neutral console surfaces */
+  --console-canvas: #ffffff;
+  --console-sidebar-bg: #fafafa;
+  --console-surface: #ffffff;
+  --console-subtle: #f8f9fa;
+  --console-hover: #f1f3f5;
+  --console-border: rgba(15, 23, 42, 0.09);
+  --console-border-strong: rgba(15, 23, 42, 0.16);
+
+  /* Primary console action: Deep Cortex Teal (AA/AAA white contrast) */
+  --console-primary: #006d5b;
+  --console-primary-hover: #00594a;
+  --console-primary-active: #004c3f;
+  --console-primary-fg: #ffffff;
+
+  /* Override shared surface variables inside the console */
+  --brand-wash: #f5f6f8;
+  --brand-mist: #f8f9fb;
+  --brand-ink: #0f172a;
+  --brand-ink-muted: #475569;
+  --brand-ink-subtle: #64748b;
+  --brand-ink-faint: #94a3b8;
+
+  /* Subtle, clean status tints */
+  --status-success-bg: #ecfdf3;
+  --status-success-border: #bbf7d0;
+  --status-success: #16a34a;
+  --status-success-text: #14532d;
+  --status-error-bg: #fef2f2;
+  --status-error-border: #fecaca;
+  --status-error: #dc2626;
+  --status-error-text: #7f1d1d;
+  --status-warning-bg: #fffbeb;
+  --status-warning-border: #fde68a;
+  --status-warning: #d97706;
+  --status-warning-text: #78350f;
+  --status-info-bg: #eff6ff;
+  --status-info-border: #bfdbfe;
+  --status-info: #2563eb;
+  --status-info-text: #1e3a8a;
+}
+
+.console-theme[data-theme="Dark"] {
+  --console-canvas: #0c111b;
+  --console-sidebar-bg: #101622;
+  --console-surface: #131b29;
+  --console-subtle: #182234;
+  --console-hover: #1e2a3f;
+  --console-border: rgba(226, 232, 240, 0.1);
+  --console-border-strong: rgba(226, 232, 240, 0.18);
+
+  --console-primary: #2dd4bf;
+  --console-primary-hover: #5eead4;
+  --console-primary-active: #14b8a6;
+  --console-primary-fg: #09131c;
+
+  --brand-wash: #0c111b;
+  --brand-mist: #182234;
+  --color-white: var(--console-surface);
+}
+
+.console-theme .console-btn-primary {
+  background-color: var(--console-primary);
+  color: var(--console-primary-fg);
+}
+.console-theme .console-btn-primary:hover:not(:disabled) {
+  background-color: var(--console-primary-hover);
+}
+.console-theme .console-btn-primary:active:not(:disabled) {
+  background-color: var(--console-primary-active);
+}
+.console-theme .console-btn-primary:disabled {
+  background-color: rgba(15, 23, 42, 0.07);
+  color: rgba(15, 23, 42, 0.36);
+  opacity: 1;
+}
+.console-theme[data-theme="Dark"] .console-btn-primary:disabled {
+  background-color: rgba(226, 232, 240, 0.1);
+  color: rgba(226, 232, 240, 0.35);
+  opacity: 1;
+}
+
+.console-theme .console-surface {
+  background-color: var(--console-surface);
+  border-color: var(--console-border);
+}
+.console-theme .console-subtle {
+  background-color: var(--console-subtle);
+}
+.console-theme .console-sidebar-surface {
+  background-color: var(--console-sidebar-bg);
+  border-color: var(--console-border);
+}
+.console-theme .console-canvas {
+  background-color: var(--console-canvas);
+}
+
+.console-theme .console-select {
+  appearance: none;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2364748b' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+  background-repeat: no-repeat;
+  background-position: right 0.65rem center;
+  background-size: 14px 14px;
+}
+.console-theme[data-theme="Dark"] .console-select {
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='14' height='14' viewBox='0 0 24 24' fill='none' stroke='%2394a3b8' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+
+.console-org-picker + nav[aria-label="Console"] {
+  margin-top: 0.75rem;
+}
 
 .console-theme[data-size="Small"] { --text-step: -0.0625rem; }
 .console-theme[data-size="Large"] { --text-step: 0.125rem; }
@@ -59,12 +181,10 @@
   .py-4 { padding-block: 0.625rem; }
   .py-3:not(button, input, select, textarea, a) { padding-block: 0.5rem; }
   .py-2\.5:not(button, input, select, textarea, a) { padding-block: 0.375rem; }
-  td.py-2 { padding-block: 0.375rem; }
+  td.py-2, td.py-2\.5 { padding-block: 0.375rem; }
   th.h-9 { height: 2rem; }
   .min-h-12.border-b { min-height: 2.5rem; }
-  .console-glass-panel .flex-col.gap-5 { gap: 0.75rem; }
 
-  /* Keep page gutters aligned with the header at the desktop breakpoint. */
   @media (min-width: 40rem) {
     #console-main .sm\:px-8 { padding-inline: 1.5rem; }
     .sm\:gap-4 { gap: 0.75rem; }
@@ -75,17 +195,15 @@
   :is(.space-y-4, .space-y-5, .space-y-6) > :not(:last-child) { margin-block-end: 0.75rem; }
 }
 
-/* Animate mounted content, not the scrolling container or its layout. */
+/* Subtle content settle animation (never jarring) */
 @keyframes console-enter {
-  from { opacity: 0; translate: 0 4px; }
+  from { opacity: 0; translate: 0 3px; }
   to { opacity: 1; translate: 0 0; }
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  .console-theme :is(
-    .console-glass-header, .console-glass-panel, .console-chat-surface, #console-drawer
-  ) {
-    animation: console-enter 180ms ease-out;
+  .console-theme :is(#console-drawer) {
+    animation: console-enter 160ms ease-out;
   }
 }
 
@@ -106,53 +224,103 @@
   }
 }
 
-/* Reserve the icon rail once. Expanding over the page keeps tables, chat
-   and the widget preview at the same width while moving between links. */
+/* Collapsible desktop sidebar rail: stays a clean 60px icon-only rail when
+   collapsed (never pops open on hover), and expands back on toggle click. */
 @media (min-width: 64rem) {
-  .console-theme[data-collapse="true"] {
-    position: relative;
-    --rail-width: 5rem;
+  .console-theme > .console-sidebar {
+    transition: width 160ms ease-out;
+  }
 
-    #console-main { margin-inline-start: var(--rail-width); }
+  .console-theme[data-collapse="true"] > .console-sidebar {
+    width: 3.75rem;
+    overflow-x: hidden;
+    white-space: nowrap;
+    scrollbar-width: thin;
 
-    > .console-sidebar {
-      position: absolute;
-      inset-block: 0;
-      inset-inline-start: 0;
-      z-index: 40;
-      width: var(--rail-width);
-      overflow-x: hidden;
-      white-space: nowrap;
-      scrollbar-width: thin;
-      transition: width 160ms ease-out, box-shadow 160ms ease-out;
+    .console-sidebar-inner {
+      padding-inline: 0.5rem;
+      align-items: center;
     }
 
-    > .console-sidebar .console-account { min-width: 13rem; }
-    > .console-sidebar .console-clock { white-space: normal; }
-
-    /* Keep the headings' space so an icon stays under the pointer on hover.
-       Keyboard focus opens the rail, but a mouse click cannot pin it open. */
-    > .console-sidebar:not(:hover, :has(:focus-visible)) {
-      h2 { visibility: hidden; }
-      .console-org-picker { opacity: 0; pointer-events: none; }
-      .console-clock {
-        margin-inline: -0.5rem;
-        padding-inline: 0;
-        justify-content: center;
-        text-align: center;
-      }
-      .console-clock-date, .console-clock-space { display: none; }
-      .console-clock-period { display: block; }
-      a span, .console-account > div { display: none; }
-      .console-account :is(a, button) { opacity: 0; pointer-events: none; }
-      .console-account { min-height: 3.3125rem; }
-      nav a { width: 2.5rem; }
-      nav h2 { overflow: hidden; }
+    .console-sidebar-top {
+      height: auto;
+      width: 100%;
+      flex-direction: column;
+      justify-content: center;
+      gap: 0.5rem;
+      padding-inline: 0;
     }
 
-    > .console-sidebar:is(:hover, :has(:focus-visible)) {
-      width: 16rem;
-      box-shadow: 8px 0 24px rgb(8 22 42 / 14%);
+    .console-brand-text {
+      display: none;
+    }
+
+    .console-org-picker {
+      display: none;
+    }
+
+    nav[aria-label="Console"] {
+      width: 100%;
+      align-items: center;
+      gap: 0.75rem;
+    }
+
+    nav[aria-label="Console"] > div {
+      width: 100%;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+    }
+
+    nav[aria-label="Console"] > div + div {
+      border-top: 1px solid var(--console-border);
+      padding-top: 0.75rem;
+    }
+
+    nav[aria-label="Console"] h2 {
+      display: none;
+    }
+
+    nav[aria-label="Console"] ul {
+      align-items: center;
+    }
+
+    nav[aria-label="Console"] a {
+      width: 2.25rem;
+      height: 2.25rem;
+      justify-content: center;
+      padding-inline: 0;
+    }
+
+    nav[aria-label="Console"] a span,
+    nav[aria-label="Console"] kbd {
+      display: none;
+    }
+
+    .console-clock {
+      padding-inline: 0;
+      justify-content: center;
+      text-align: center;
+      white-space: normal;
+    }
+    .console-clock-date,
+    .console-clock-space {
+      display: none;
+    }
+    .console-clock-period {
+      display: block;
+    }
+
+    .console-account {
+      width: 100%;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.375rem;
+      padding-top: 0.75rem;
+    }
+
+    .console-account > div {
+      display: none;
     }
   }
 }

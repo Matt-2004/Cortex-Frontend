@@ -1,6 +1,8 @@
 /**
- * Console chat screen where you ask the assistant questions and see its
- * streamed, cited answers.
+ * Console AI Playground screen where you ask the assistant questions and see
+ * its streamed, cited answers (or unified website responses when `website_id`
+ * is provided). Preserves the exact chat logic while applying the redesigned
+ * console visual system.
  */
 "use client";
 
@@ -11,14 +13,24 @@ import { clsx } from "clsx";
 import {
   ArrowUp,
   BookOpen,
+  FileText,
   Globe,
   Loader2,
-  SquarePen,
   Square,
+  SquarePen,
   X,
 } from "lucide-react";
-import { PageHeader, SignedIn, useConsoleUser } from "@/app/features/console/ui/ConsoleShell";
-import { Badge, Skeleton, buttonSecondary } from "@/app/features/console/ui/consoleUi";
+import {
+  PageHeader,
+  SignedIn,
+  useConsoleUser,
+} from "@/app/features/console/ui/ConsoleShell";
+import {
+  Skeleton,
+  buttonPrimary,
+  buttonSecondary,
+  textLink,
+} from "@/app/features/console/ui/consoleUi";
 import { documentsApi } from "@/app/features/documents/api/documentsApi";
 import { useOrganizationPicker } from "@/app/features/documents/hooks/useOrganizationPicker";
 import type { OrganizationDocument } from "@/app/features/documents/types/document.types";
@@ -98,9 +110,9 @@ export const ChatPanel = () => (
   <SignedIn
     fallback={
       <div className="flex min-h-0 flex-1 flex-col">
-        <PageHeader title="Chat" />
-        <div className="mx-auto w-full max-w-4xl flex-1 px-5 py-8 sm:px-8">
-          <Skeleton className="h-24 w-full rounded-card" />
+        <PageHeader title="AI Playground" />
+        <div className="mx-auto w-full max-w-3xl flex-1 px-5 py-8 sm:px-8">
+          <Skeleton className="h-24 w-full rounded-box" />
         </div>
       </div>
     }
@@ -109,38 +121,15 @@ export const ChatPanel = () => (
   </SignedIn>
 );
 
-/**
- * What a good answer looks like, shown before the first question: a short
- * reply with a numbered citation and the document it came from. It is set
- * slightly askew, like a note pinned to the page — a sample, not a message.
- */
-const AnswerSpecimen = ({ source }: { source: string | null }) => (
-  <figure
-    aria-label="Example of an answer with its source"
-    className="mb-2 w-[min(100%,320px)] -rotate-[1.5deg] rounded-box border border-brand-ink/10 bg-white p-4 text-left shadow-[0_14px_28px_-22px_rgba(18,23,42,0.5)] motion-reduce:rotate-0"
-  >
-    <p className="text-[13px] leading-relaxed text-brand-ink">
-      Answers quote your documents
-      <span className="mx-1 inline-flex h-4 min-w-4 -translate-y-px items-center justify-center rounded-badge bg-primary-100 px-1 align-middle text-[10px] font-semibold text-primary-800">
-        1
-      </span>
-      and say so when something isn&rsquo;t covered.
-    </p>
-    <figcaption className="mt-3 flex items-center gap-2 border-t border-dashed border-brand-ink/20 pt-2.5 font-receipt text-[11px] text-brand-ink-muted">
-      <span className="font-semibold text-primary-800">1</span>
-      <span className="truncate">{source ?? "your-returns-policy.pdf"}</span>
-    </figcaption>
-  </figure>
-);
-
 const Chat = () => {
   const organizations = useOrganizationPicker();
   const router = useRouter();
   const pathname = usePathname();
   // Preserve a conversation during a membership refresh, never across organizations.
-  const id = organizations.resource.status === "loading"
-    ? organizations.chosenId
-    : organizations.selected?.id;
+  const id =
+    organizations.resource.status === "loading"
+      ? organizations.chosenId
+      : organizations.selected?.id;
 
   const prevOrgRef = useRef<string | undefined>(undefined);
   useEffect(() => {
@@ -329,7 +318,7 @@ const OrganizationChat = ({
         <WebsiteParamReader onWebsiteId={setWebsiteId} />
       </Suspense>
       <PageHeader
-        title="Chat"
+        title="AI Playground"
         description={
           websiteId ? (
             <>
@@ -340,7 +329,7 @@ const OrganizationChat = ({
               .{" "}
               <Link
                 href="/console/knowledge?tab=url"
-                className="font-medium text-primary-700 underline decoration-current/30 underline-offset-4 hover:decoration-current"
+                className={textLink}
               >
                 Manage crawled websites
               </Link>
@@ -350,7 +339,7 @@ const OrganizationChat = ({
               Test your assistant with answers from your{" "}
               <Link
                 href="/console/knowledge"
-                className="font-medium text-primary-700 underline decoration-current/30 underline-offset-4 hover:decoration-current"
+                className={textLink}
               >
                 knowledge base
               </Link>
@@ -364,8 +353,11 @@ const OrganizationChat = ({
         actions={
           <>
             {websiteId && (
-              <Badge tone="accent" className="h-9 gap-1.5 px-2.5 font-receipt">
-                <Globe aria-hidden="true" className="h-3.5 w-3.5" />
+              <span className="inline-flex h-8 items-center gap-1.5 rounded-control border border-brand-ink/12 bg-brand-mist px-2.5 font-receipt text-xs text-brand-ink">
+                <span
+                  aria-hidden="true"
+                  className="h-1.5 w-1.5 rounded-full bg-status-success"
+                />
                 {websiteId}
                 <button
                   type="button"
@@ -377,11 +369,11 @@ const OrganizationChat = ({
                     setMessages([]);
                     router.replace(pathname, { scroll: false });
                   }}
-                  className="ml-0.5 rounded-badge p-0.5 hover:bg-black/5"
+                  className="ml-0.5 rounded-badge p-0.5 text-brand-ink-subtle transition-colors hover:bg-brand-ink/10 hover:text-brand-ink"
                 >
                   <X aria-hidden="true" className="h-3 w-3" />
                 </button>
-              </Badge>
+              </span>
             )}
             <button
               type="button"
@@ -392,7 +384,7 @@ const OrganizationChat = ({
                 setAnnouncement("Conversation cleared.");
               }}
               disabled={messages.length === 0}
-              className={buttonSecondary}
+              className={clsx(buttonSecondary, "h-8 px-2.5 text-xs")}
             >
               <SquarePen aria-hidden="true" className="h-3.5 w-3.5" />
               New chat
@@ -401,7 +393,7 @@ const OrganizationChat = ({
         }
       />
 
-      <div className="console-chat-surface relative flex min-h-0 w-full flex-1 flex-col bg-white">
+      <div className="console-canvas relative flex min-h-0 w-full flex-1 flex-col">
         {/* Conversation */}
         <div
           ref={scrollRef}
@@ -410,14 +402,29 @@ const OrganizationChat = ({
             stickToBottomRef.current =
               el.scrollHeight - el.scrollTop - el.clientHeight < 80;
           }}
-          // `relative`: the messages' sr-only labels are absolutely
-          // positioned; without a positioned scroller they escape its
-          // clipping and stretch the whole page, which then scrolls too.
           className="relative min-h-0 flex-1 overflow-y-auto overscroll-contain py-6 [scrollbar-gutter:stable_both-edges] [scrollbar-width:thin] sm:py-8"
         >
           {messages.length === 0 ? (
-            <div className="flex min-h-full flex-col items-center justify-center gap-4 px-4 text-center">
-              <AnswerSpecimen source={documents?.[0]?.fileName ?? null} />
+            <div className="mx-auto flex min-h-full max-w-xl flex-col items-center justify-center gap-4 px-4 text-center">
+              <span className="inline-flex items-center gap-1.5 rounded-control border border-brand-ink/10 bg-brand-mist px-2.5 py-1 text-xs font-medium text-brand-ink-muted">
+                {websiteId ? (
+                  <>
+                    <Globe aria-hidden="true" className="h-3.5 w-3.5 text-primary-700" />
+                    <span className="font-receipt">{websiteId}</span>
+                  </>
+                ) : (
+                  <>
+                    <FileText aria-hidden="true" className="h-3.5 w-3.5 text-primary-700" />
+                    <span>
+                      Knowledge base
+                      {documents !== null
+                        ? ` · ${documents.length} document${documents.length === 1 ? "" : "s"}`
+                        : ""}
+                    </span>
+                  </>
+                )}
+              </span>
+
               {organizations.resource.status === "error" ? (
                 <>
                   <p className="max-w-sm text-sm text-brand-ink-muted">
@@ -437,19 +444,16 @@ const OrganizationChat = ({
                     The assistant answers from an organization&rsquo;s
                     documents. Create one to start chatting.
                   </p>
-                  <Link
-                    href="/console/organizations"
-                    className="inline-flex items-center gap-2 rounded-control bg-brand-teal px-4 py-2 text-sm font-semibold text-brand-ink hover:bg-primary-400"
-                  >
+                  <Link href="/console/organizations" className={buttonPrimary}>
                     Go to organizations
                   </Link>
                 </>
               ) : documents === null ? (
-                <p className="flex items-center gap-2 text-sm text-brand-ink-muted">
+                <p className="flex items-center gap-2 text-xs text-brand-ink-muted">
                   <Loader2
                     aria-hidden="true"
-                    className="h-4 w-4 animate-spin"
-                  />{" "}
+                    className="h-3.5 w-3.5 animate-spin"
+                  />
                   Loading…
                 </p>
               ) : noDocuments ? (
@@ -458,28 +462,33 @@ const OrganizationChat = ({
                     Your knowledge base is empty, so the assistant has nothing
                     to answer from yet.
                   </p>
-                  <Link
-                    href="/console/knowledge"
-                    className="inline-flex items-center gap-2 rounded-control bg-brand-teal px-4 py-2 text-sm font-semibold text-brand-ink hover:bg-primary-400"
-                  >
-                    <BookOpen aria-hidden="true" className="h-4 w-4" />
+                  <Link href="/console/knowledge" className={buttonPrimary}>
+                    <BookOpen aria-hidden="true" className="h-3.5 w-3.5" />
                     Add documents
                   </Link>
                 </>
               ) : (
                 <>
-                  <p className="text-sm text-brand-ink-muted">
-                    Ask anything your documents cover.
+                  <h2 className="text-[17px] font-semibold tracking-[-0.02em] text-brand-ink">
+                    Test your assistant
+                  </h2>
+                  <p className="max-w-md text-[13px] leading-relaxed text-brand-ink-muted">
+                    Ask a question to verify grounded answers, inline citations,
+                    and product recommendations.
                   </p>
-                  <ul className="flex max-w-xl flex-wrap justify-center gap-2">
+                  <ul className="mt-2 grid w-full max-w-lg gap-2 sm:grid-cols-2">
                     {suggestions.map((s) => (
-                      <li key={s} className="max-w-full">
+                      <li key={s} className="min-w-0">
                         <button
                           type="button"
                           onClick={() => void send(s)}
-                          className="wrap-anywhere rounded-full border border-brand-ink/15 px-3 py-1.5 text-xs text-brand-ink-muted transition-colors hover:border-primary-700/50 hover:text-brand-ink"
+                          className="flex h-full w-full items-center justify-between gap-2 rounded-box border border-brand-ink/10 bg-white px-3.5 py-2.5 text-left text-[13px] leading-snug text-brand-ink-muted transition-colors hover:border-brand-ink/25 hover:bg-brand-mist/60 hover:text-brand-ink"
                         >
-                          {s}
+                          <span className="wrap-anywhere">{s}</span>
+                          <ArrowUp
+                            aria-hidden="true"
+                            className="h-3.5 w-3.5 shrink-0 rotate-45 text-brand-ink-faint"
+                          />
                         </button>
                       </li>
                     ))}
@@ -491,7 +500,7 @@ const OrganizationChat = ({
             <div
               role="log"
               aria-label="Conversation"
-              className="mx-auto flex w-full max-w-4xl flex-col gap-5 px-4 sm:px-8"
+              className="mx-auto flex w-full max-w-3xl flex-col gap-5 px-4 sm:px-8"
             >
               {messages.map((m) => (
                 <ChatMessage
@@ -515,14 +524,9 @@ const OrganizationChat = ({
             e.preventDefault();
             void send(input);
           }}
-          className="mx-auto w-full max-w-4xl shrink-0 px-4 pt-2 pb-4 sm:px-8"
+          className="mx-auto w-full max-w-3xl shrink-0 px-4 pt-2 pb-4 sm:px-8"
         >
-          <div
-            className={clsx(
-              "console-glass-panel flex items-end gap-2 rounded-2xl border bg-white p-2 shadow-[0_3px_16px_rgba(18,23,42,0.07)] transition-shadow",
-              "border-brand-ink/20 focus-within:border-primary-700 focus-within:ring-2 focus-within:ring-brand-teal/15",
-            )}
-          >
+          <div className="console-surface flex items-end gap-2 rounded-box border border-brand-ink/15 bg-white p-1.5 transition-[border-color,box-shadow] focus-within:border-primary-700 focus-within:ring-2 focus-within:ring-brand-teal/15">
             <label htmlFor="chat-input" className="sr-only">
               Ask a question
             </label>
@@ -531,7 +535,6 @@ const OrganizationChat = ({
               ref={inputRef}
               value={input}
               rows={1}
-              // The AI service's limit for one question.
               maxLength={1000}
               placeholder={
                 noOrganization
@@ -542,7 +545,6 @@ const OrganizationChat = ({
               }
               onChange={(e) => {
                 setInput(e.target.value);
-                // Grow with the text, up to ~6 lines.
                 e.target.style.height = "auto";
                 e.target.style.height = `${Math.min(e.target.scrollHeight, 160)}px`;
               }}
@@ -556,31 +558,33 @@ const OrganizationChat = ({
                   void send(input);
                 }
               }}
-              className="max-h-40 min-h-10 min-w-0 flex-1 resize-none bg-transparent px-3 py-2 text-base leading-6 text-brand-ink placeholder:text-brand-ink-subtle focus:outline-none focus-visible:outline-none"
+              className="max-h-40 min-h-9 min-w-0 flex-1 resize-none bg-transparent px-2.5 py-1.5 text-sm leading-6 text-brand-ink placeholder:text-brand-ink-faint focus:outline-none focus-visible:outline-none"
             />
             {streaming ? (
               <button
                 type="button"
                 onClick={() => abortRef.current?.abort()}
                 aria-label="Stop answering"
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-brand-mist text-brand-ink hover:bg-brand-ink/10"
+                className="inline-flex h-9 w-9 shrink-0 items-center justify-center rounded-control border border-brand-ink/15 bg-brand-mist text-brand-ink hover:bg-brand-ink/10"
               >
-                <Square aria-hidden="true" className="h-4 w-4 fill-current" />
+                <Square aria-hidden="true" className="h-3.5 w-3.5 fill-current" />
               </button>
             ) : (
               <button
                 type="submit"
                 aria-label="Send"
                 disabled={!input.trim() || !organizationId}
-                className="flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-primary-700 text-white transition-colors hover:bg-primary-800 disabled:cursor-not-allowed disabled:bg-brand-wash disabled:text-brand-ink-muted"
+                className="console-btn-primary inline-flex h-8.5 w-8.5 shrink-0 items-center justify-center rounded-control transition-colors disabled:pointer-events-none"
               >
                 <ArrowUp aria-hidden="true" className="h-4 w-4" />
               </button>
             )}
           </div>
-          <p className="mt-2 text-center text-[11px] text-brand-ink-subtle">
-            <span className="hidden sm:inline">Enter to send · Shift + Enter for a new line · </span>AI can make mistakes. Please
-            check the cited sources.
+          <p className="mt-1.5 text-center text-[11px] text-brand-ink-subtle">
+            <span className="hidden sm:inline">
+              Enter to send · Shift + Enter for a new line ·{" "}
+            </span>
+            AI can make mistakes. Please check the cited sources.
           </p>
         </form>
       </div>

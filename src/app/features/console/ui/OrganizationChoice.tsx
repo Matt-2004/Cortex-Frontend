@@ -67,7 +67,10 @@ export function OrganizationChoiceProvider({
 }) {
   const [guard, setGuard] = useState<Guard>({ disabled: false });
   const list = useCallback((signal: AbortSignal) => userId ? organizationsApi.list(signal) : Promise.resolve([]), [userId]);
-  const { resource, retry, reload } = useResource(list);
+  const { resource, retry, reload } = useResource(list, {
+    cacheKey: userId ? `user:${userId}:organizations` : undefined,
+    ttlMs: 120_000,
+  });
   const refresh = useCallback(async () => { await reload(); }, [reload]);
   const access: OrganizationAccess = resource.status === "loading" ? "unknown"
     : resource.status === "error" ? "manager"

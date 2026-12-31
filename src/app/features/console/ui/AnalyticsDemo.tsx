@@ -1,8 +1,9 @@
 /**
- * Displays sample analytics on Overview so users can preview the charts.
+ * Displays sample analytics on Overview when enabled in personal Console
+ * preferences so users can preview the conversation charts.
  */
 import { useConsoleDates } from "@/app/features/console/hooks/useConsoleDates";
-import { Badge, Panel, PanelHeader, inputLook } from "./consoleUi";
+import { Badge, SectionHeader, textareaLook } from "./consoleUi";
 
 const samples = [
   {
@@ -30,12 +31,19 @@ export const AnalyticsDemo = ({ organizationId }: { organizationId?: string }) =
   const rate = ((1 - missed / total) * 100).toFixed(1);
 
   return (
-    <Panel>
-      <PanelHeader title="Conversation analytics" actions={<Badge tone="accent">Demo</Badge>}
-        description="Sample week only. These numbers and questions are fictional." />
-      <div className="grid gap-6 p-4 text-sm @2xl:grid-cols-[2fr_1fr]">
-        <div>
-          <h3 className="font-semibold">Daily questions</h3>
+    <section
+      aria-labelledby="overview-analytics"
+      className="border-t border-brand-ink/10 pt-8"
+    >
+      <SectionHeader
+        id="overview-analytics"
+        title="Conversation analytics"
+        actions={<Badge tone="accent">Demo</Badge>}
+        description="Sample week only. These numbers and questions are fictional."
+      />
+      <div className="grid gap-8 py-2 text-sm @2xl:grid-cols-[2fr_1fr]">
+        <div className="rounded-box border border-brand-ink/10 p-4">
+          <h3 className="text-sm font-semibold text-brand-ink">Daily questions</h3>
           <p className="mt-1 text-xs text-brand-ink-muted">
             {total.toLocaleString()} questions · {rate}% answered · {missed} unanswered
           </p>
@@ -43,40 +51,52 @@ export const AnalyticsDemo = ({ organizationId }: { organizationId?: string }) =
             {daily.map((count, i) => (
               <li className="min-w-fit flex-1" key={i}>
                 {count}
-                <div className="mx-auto my-2 w-2/3 max-w-12 rounded-t-control bg-brand-teal"
-                  style={{ height: 112 * count / Math.max(...daily) }} />
+                <div
+                  className="mx-auto my-2 w-2/3 max-w-12 rounded-t-control bg-brand-teal"
+                  style={{ height: (112 * count) / Math.max(...daily) }}
+                />
                 {weekday(i)}
               </li>
             ))}
           </ol>
         </div>
         <div>
-          <h3 className="font-semibold">Top topics</h3>
+          <h3 className="text-sm font-semibold text-brand-ink">Top topics</h3>
           {Object.entries(topics).map(([topic, share]) => (
             <div key={topic} className="mt-3">
-              <div className="flex justify-between gap-2">{topic}<span>{share}%</span></div>
-              <div className="mt-1 h-1.5 rounded-full bg-brand-wash">
+              <div className="flex justify-between gap-2 text-[13px]">
+                <span>{topic}</span>
+                <span className="tabular-nums text-brand-ink-muted">{share}%</span>
+              </div>
+              <div className="mt-1.5 h-1.5 rounded-full bg-brand-wash">
                 <div className="h-full rounded-full bg-brand-teal" style={{ width: share + "%" }} />
               </div>
             </div>
           ))}
         </div>
       </div>
-      <div className="border-t border-brand-ink/10 px-4 py-3 text-sm">
-        <h3 className="mb-2 font-semibold">Most frequent unanswered questions</h3>
+      <div className="mt-6 border-t border-brand-ink/10 pt-5 text-sm">
+        <h3 className="mb-2 text-sm font-semibold text-brand-ink">
+          Most frequent unanswered questions
+        </h3>
         {Object.entries(gaps).map(([question, count]) => (
-          <details key={question} className="border-t border-brand-ink/10 py-2.5">
-            <summary className="cursor-pointer">
-              <span className="float-right ml-3 text-brand-ink-muted">{count} asks</span>
+          <details key={question} className="border-t border-brand-ink/10 py-3">
+            <summary className="cursor-pointer text-[13px] text-brand-ink">
+              <span className="float-right ml-3 text-xs text-brand-ink-muted tabular-nums">
+                {count} asks
+              </span>
               {question}
             </summary>
             <label className="mt-3 block text-xs text-brand-ink-muted">
               Demo answer · Drafts are discarded when you switch organizations or leave this page.
-              <textarea className={inputLook + " mt-2 h-20 py-2"} placeholder="Draft an answer…" />
+              <textarea
+                className={textareaLook + " mt-2 min-h-[72px]"}
+                placeholder="Draft an answer…"
+              />
             </label>
           </details>
         ))}
       </div>
-    </Panel>
+    </section>
   );
 };

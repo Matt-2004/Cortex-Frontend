@@ -29,8 +29,7 @@ import {
   ErrorState,
   NoAccess,
   Notice,
-  Panel,
-  PanelHeader,
+  SectionHeader,
   Skeleton,
   SkeletonRows,
   Spinner,
@@ -142,7 +141,9 @@ const Billing = ({
     },
     [organizationId],
   );
-  const { resource, reload, retry } = useResource(load);
+  const { resource, reload, retry } = useResource(load, {
+    cacheKey: `org:${organizationId}:billing`,
+  });
 
   // ── Coming back from Stripe ──
   // The flag is read once, when the panel mounts, then taken out of the
@@ -266,7 +267,7 @@ const Billing = ({
     status === null || stillBilled || subscription?.hasPaidAccess === true;
 
   return (
-    <div className="flex flex-col gap-4">
+    <div className="max-w-5xl space-y-10">
       {returnedFromCheckout && paid && (
         <Notice tone="success">Payment received. Your plan is active.</Notice>
       )}
@@ -298,58 +299,59 @@ const Billing = ({
         <Notice>Only owners can change the plan or payment details.</Notice>
       )}
 
-      <Panel className="overflow-hidden">
-        <section aria-labelledby="current-plan">
-          <PanelHeader
-            id="current-plan"
-            title="Current plan"
-            actions={
-              canOpenPortal && (
-                <button
-                  type="button"
-                  onClick={() =>
-                    redirectTo(PORTAL, () =>
-                      subscriptionsApi.openPortal(organizationId),
-                    )
-                  }
-                  disabled={busy !== null}
-                  className={buttonSecondary}
-                >
-                  {busy === PORTAL && <Spinner />}
-                  Manage billing
-                </button>
-              )
-            }
-          />
-          <div className="p-4">
-            {subscription ? (
-              <>
-                <p className="flex flex-wrap items-center gap-2">
-                  <span className="text-lg font-semibold">
-                    {subscription.plan.name}
+      <section aria-labelledby="current-plan">
+        <SectionHeader
+          id="current-plan"
+          title="Current plan"
+          actions={
+            canOpenPortal && (
+              <button
+                type="button"
+                onClick={() =>
+                  redirectTo(PORTAL, () =>
+                    subscriptionsApi.openPortal(organizationId),
+                  )
+                }
+                disabled={busy !== null}
+                className={buttonSecondary}
+              >
+                {busy === PORTAL && <Spinner />}
+                Manage billing
+              </button>
+            )
+          }
+        />
+        <div className="border-t border-brand-ink/10 pt-5">
+          {subscription ? (
+            <>
+              <p className="flex flex-wrap items-center gap-2.5">
+                <span className="text-lg font-semibold text-brand-ink">
+                  {subscription.plan.name}
+                </span>
+                {status && <StatusBadge status={status} />}
+                {subscription.plan.priceMinor > 0 && (
+                  <span className={clsx("text-sm", mutedText)}>
+                    {formatPlanPrice(subscription.plan)} / month
                   </span>
-                  {status && <StatusBadge status={status} />}
-                  {subscription.plan.priceMinor > 0 && (
-                    <span className={clsx("text-sm", mutedText)}>
-                      {formatPlanPrice(subscription.plan)} / month
-                    </span>
-                  )}
-                </p>
-                <CurrentPlanDetails subscription={subscription} />
-              </>
-            ) : (
-              <>
-                <Skeleton className="h-6 w-40" />
-                <Skeleton className="mt-4 h-16 w-full" />
-              </>
-            )}
-          </div>
-        </section>
-      </Panel>
+                )}
+              </p>
+              <CurrentPlanDetails subscription={subscription} />
+            </>
+          ) : (
+            <>
+              <Skeleton className="h-6 w-40" />
+              <Skeleton className="mt-4 h-16 w-full" />
+            </>
+          )}
+        </div>
+      </section>
 
-      <Panel className="overflow-hidden">
-        <section aria-labelledby="plans">
-          <PanelHeader id="plans" title="Plans" description="Billed monthly" />
+      <section
+        aria-labelledby="plans"
+        className="border-t border-brand-ink/10 pt-8"
+      >
+        <SectionHeader id="plans" title="Plans" description="Billed monthly" />
+        <div className="overflow-x-auto border-t border-brand-ink/10">
           <table className={tableLook}>
             <thead>
               <tr>
@@ -459,11 +461,11 @@ const Billing = ({
               })}
             </tbody>
           </table>
-        </section>
-      </Panel>
+        </div>
+      </section>
 
       {mayManage && stillBilled && (
-        <p className={clsx("text-sm", mutedText)}>
+        <p className={clsx("text-[13px]", mutedText)}>
           To switch plan, cancel or update your card, use Manage billing.
         </p>
       )}

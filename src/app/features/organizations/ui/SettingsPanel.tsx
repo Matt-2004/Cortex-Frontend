@@ -1,5 +1,6 @@
 /**
- * Settings tab: rename the organization, set its logo and see its details.
+ * Organization Settings tab: rename the organization, set its logo, and read
+ * workspace identifiers using a flat two-column settings layout.
  */
 "use client";
 
@@ -18,9 +19,9 @@ import {
   DetailList,
   DetailRow,
   Field,
+  FormActions,
+  FormSection,
   Notice,
-  Panel,
-  PanelHeader,
   Spinner,
   buttonPrimary,
   buttonSecondary,
@@ -99,7 +100,7 @@ export const SettingsPanel = ({
   };
 
   return (
-    <div className="flex max-w-3xl flex-col gap-4">
+    <div className="max-w-4xl space-y-8">
       {!editable && (
         <Notice>
           You are a member of this organization. Only owners and admins can
@@ -107,125 +108,138 @@ export const SettingsPanel = ({
         </Notice>
       )}
 
-      <Panel className="overflow-hidden">
-        <section aria-labelledby="settings-general">
-          <PanelHeader
-            id="settings-general"
-            title="General"
-            description="The name and logo people see for this organization."
-          />
-          <form onSubmit={submit} noValidate>
-            <fieldset disabled={!editable} className="min-w-0">
-              <div className="flex flex-col gap-4 p-4">
-                <Field label="Name" htmlFor="settings-name" error={errors.name}>
-                  <input
-                    id="settings-name"
-                    name="name"
-                    value={name}
-                    onChange={(event) => {
-                      setName(event.target.value);
-                      setErrors((current) => ({ ...current, name: undefined }));
-                    }}
-                    maxLength={ORGANIZATION_LIMITS.nameMax}
-                    autoComplete="organization"
-                    required
-                    aria-invalid={Boolean(errors.name)}
-                    aria-describedby={
-                      errors.name ? "settings-name-error" : undefined
-                    }
-                    className={inputLook}
-                  />
-                </Field>
+      <FormSection
+        id="settings-general"
+        layout="split"
+        title="General"
+        description="The display name and logo people see across your workspace."
+      >
+        <form onSubmit={submit} noValidate className="max-w-xl">
+          <fieldset disabled={!editable} className="min-w-0 space-y-5">
+            <Field
+              label="Organization name"
+              htmlFor="settings-name"
+              required
+              error={errors.name}
+              className="max-w-md"
+            >
+              <input
+                id="settings-name"
+                name="name"
+                value={name}
+                onChange={(event) => {
+                  setName(event.target.value);
+                  setErrors((current) => ({ ...current, name: undefined }));
+                }}
+                maxLength={ORGANIZATION_LIMITS.nameMax}
+                placeholder="Acme Outdoor Co."
+                autoComplete="organization"
+                required
+                aria-invalid={Boolean(errors.name)}
+                aria-describedby={
+                  errors.name ? "settings-name-error" : undefined
+                }
+                className={inputLook}
+              />
+            </Field>
 
-                <Field
-                  label="Logo URL"
-                  htmlFor="settings-logo"
-                  optional
-                  error={errors.logoUrl}
-                  hint="A link to a square image. Leave it empty to show initials."
-                >
-                  <div className="flex items-center gap-2">
-                    <Avatar
-                      name={trimmedName || organization.name}
-                      src={isHttpUrl(trimmedLogo) ? trimmedLogo : null}
-                      shape="square"
-                      className="h-9 w-9 border border-brand-ink/10 text-xs"
-                    />
-                    <input
-                      id="settings-logo"
-                      name="logoUrl"
-                      type="url"
-                      inputMode="url"
-                      value={logoUrl}
-                      onChange={(event) => {
-                        setLogoUrl(event.target.value);
-                        setErrors((current) => ({
-                          ...current,
-                          logoUrl: undefined,
-                        }));
-                      }}
-                      maxLength={ORGANIZATION_LIMITS.logoUrlMax}
-                      placeholder="https://yourstore.com/logo.png"
-                      autoComplete="off"
-                      spellCheck={false}
-                      aria-invalid={Boolean(errors.logoUrl)}
-                      aria-describedby={
-                        errors.logoUrl
-                          ? "settings-logo-error"
-                          : "settings-logo-hint"
-                      }
-                      className={inputLook}
-                    />
-                  </div>
-                </Field>
+            <Field
+              label="Logo URL"
+              htmlFor="settings-logo"
+              optional
+              error={errors.logoUrl}
+              hint="A link to a square image. Leave empty to show initials."
+            >
+              <div className="flex items-center gap-2.5">
+                <Avatar
+                  name={trimmedName || organization.name}
+                  src={isHttpUrl(trimmedLogo) ? trimmedLogo : null}
+                  shape="square"
+                  className="h-9 w-9 border border-brand-ink/10 text-xs"
+                />
+                <input
+                  id="settings-logo"
+                  name="logoUrl"
+                  type="url"
+                  inputMode="url"
+                  value={logoUrl}
+                  onChange={(event) => {
+                    setLogoUrl(event.target.value);
+                    setErrors((current) => ({
+                      ...current,
+                      logoUrl: undefined,
+                    }));
+                  }}
+                  maxLength={ORGANIZATION_LIMITS.logoUrlMax}
+                  placeholder="https://yourstore.com/logo.png"
+                  autoComplete="off"
+                  spellCheck={false}
+                  aria-invalid={Boolean(errors.logoUrl)}
+                  aria-describedby={
+                    errors.logoUrl
+                      ? "settings-logo-error"
+                      : "settings-logo-hint"
+                  }
+                  className={inputLook}
+                />
               </div>
+            </Field>
 
-              {editable && (
-                <div className="flex flex-col-reverse gap-2 border-t border-brand-ink/10 bg-brand-mist/50 px-4 py-3 sm:flex-row sm:items-center sm:justify-end">
-                  {changed && (
-                    <p className={clsx("text-xs sm:mr-auto", mutedText)}>
+            {editable && (
+              <FormActions
+                leading={
+                  changed ? (
+                    <p className={clsx("text-xs", mutedText)}>
                       You have unsaved changes.
                     </p>
-                  )}
-                  <button
-                    type="button"
-                    onClick={reset}
-                    disabled={!changed || saving}
-                    className={buttonSecondary}
-                  >
-                    Discard
-                  </button>
-                  <button
-                    type="submit"
-                    disabled={!changed || saving}
-                    className={buttonPrimary}
-                  >
-                    {saving && <Spinner />}
-                    {saving ? "Saving…" : "Save changes"}
-                  </button>
-                </div>
-              )}
-            </fieldset>
-          </form>
-        </section>
-      </Panel>
+                  ) : null
+                }
+              >
+                <button
+                  type="button"
+                  onClick={reset}
+                  disabled={!changed || saving}
+                  className={buttonSecondary}
+                >
+                  Discard
+                </button>
+                <button
+                  type="submit"
+                  disabled={!changed || saving}
+                  className={buttonPrimary}
+                >
+                  {saving && <Spinner />}
+                  {saving ? "Saving…" : "Save changes"}
+                </button>
+              </FormActions>
+            )}
+          </fieldset>
+        </form>
+      </FormSection>
 
-      <Panel className="overflow-hidden">
-        <section aria-labelledby="settings-details">
-          <PanelHeader id="settings-details" title="Details" />
+      <FormSection
+        id="settings-details"
+        layout="split"
+        divided
+        title="Details"
+        description="Read-only identifiers used when configuring APIs or support requests."
+      >
+        <div className="max-w-xl border-t border-brand-ink/10 sm:border-t-0">
           <DetailList>
-            <DetailRow label="Organization ID">
+            <DetailRow label="Organization ID" flush>
               <CopyValue value={organization.id} label="organization ID" />
             </DetailRow>
-            <DetailRow label="Slug">
-              <span translate="no">{organization.slug}</span>
+            <DetailRow label="Slug" flush>
+              <span translate="no" className="font-receipt text-[13px]">
+                {organization.slug}
+              </span>
             </DetailRow>
-            <DetailRow label="Created">
+            <DetailRow label="Created" flush>
               <ConsoleDate iso={organization.createdAt} />
             </DetailRow>
           </DetailList>
-        </section>
-      </Panel>
+        </div>
+      </FormSection>
     </div>
   );
 };

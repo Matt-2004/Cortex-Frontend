@@ -26,9 +26,8 @@ import {
   EmptyTableRow,
   Field,
   Modal,
-  Panel,
-  PanelHeader,
   RoleBadge,
+  SectionHeader,
   SkeletonRows,
   Spinner,
   buttonGhost,
@@ -38,14 +37,13 @@ import {
   inputLook,
   mutedText,
   rowLook,
+  selectLook,
   tableLook,
   tdLook,
   thLook,
 } from "@/app/features/console/ui/consoleUi";
 
 const EMAIL_PATTERN = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-
-const selectLook = clsx(inputLook, "pr-8");
 
 /**
  * The Invitations tab (owners and admins only): invite people by email and
@@ -67,7 +65,9 @@ export const InvitationsPanel = ({
       organizationsApi.invitations(organizationId, signal),
     [organizationId],
   );
-  const { resource, reload, retry } = useResource(load);
+  const { resource, reload, retry } = useResource(load, {
+    cacheKey: `org:${organizationId}:invitations`,
+  });
   const [inviting, setInviting] = useState(false);
 
   // Who is already in, so the invite form can refuse them before sending.
@@ -75,7 +75,9 @@ export const InvitationsPanel = ({
     (signal: AbortSignal) => organizationsApi.members(organizationId, signal),
     [organizationId],
   );
-  const { resource: members, reload: reloadMembers } = useResource(loadMembers);
+  const { resource: members, reload: reloadMembers } = useResource(loadMembers, {
+    cacheKey: `org:${organizationId}:members`,
+  });
 
   const memberEmails = new Set(
     members.status === "ready"
@@ -164,15 +166,15 @@ const PendingInvitations = ({
   const pending = resource.status === "ready" ? resource.data : [];
 
   return (
-    <Panel className="overflow-hidden">
-      <section aria-labelledby="pending-invitations">
-        <PanelHeader
-          id="pending-invitations"
-          title="Pending invitations"
-          count={resource.status === "ready" ? pending.length : null}
-          description="People join once they accept the emailed link."
-          actions={action}
-        />
+    <section aria-labelledby="pending-invitations" className="max-w-5xl">
+      <SectionHeader
+        id="pending-invitations"
+        title="Pending invitations"
+        count={resource.status === "ready" ? pending.length : null}
+        description="People join once they accept the emailed link."
+        actions={action}
+      />
+      <div className="overflow-x-auto border-t border-brand-ink/10">
         <table className={clsx(tableLook, "table-fixed")}>
           <thead>
             <tr>
@@ -255,8 +257,8 @@ const PendingInvitations = ({
             ))}
           </tbody>
         </table>
-      </section>
-    </Panel>
+      </div>
+    </section>
   );
 };
 
@@ -344,8 +346,8 @@ const InviteModal = ({
       title="Invite a member"
       description={`We email them a link. They join ${organizationName} once they accept it.`}
     >
-      <form onSubmit={submit} noValidate className="flex flex-col gap-4">
-        <Field label="Email" htmlFor="member-email" error={error}>
+      <form onSubmit={submit} noValidate className="flex flex-col gap-5">
+        <Field label="Email" htmlFor="member-email" required error={error}>
           <input
             id="member-email"
             name="email"
@@ -365,7 +367,7 @@ const InviteModal = ({
             className={inputLook}
           />
         </Field>
-        <Field label="Role" htmlFor="member-role" hint={selected?.description}>
+        <Field label="Role" htmlFor="member-role" hint={selected?.description} className="max-w-xs">
           <select
             id="member-role"
             name="role"
@@ -381,7 +383,7 @@ const InviteModal = ({
             ))}
           </select>
         </Field>
-        <div className="mt-1 flex flex-col-reverse gap-2 sm:flex-row sm:justify-end">
+        <div className="flex flex-col-reverse gap-2 border-t border-brand-ink/10 pt-4 sm:flex-row sm:justify-end">
           <button
             type="button"
             onClick={close}

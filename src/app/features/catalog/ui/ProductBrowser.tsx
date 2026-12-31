@@ -1,14 +1,18 @@
+/**
+ * Searchable, filterable browser for stored catalog products and direct live
+ * store queries.
+ */
 import { useCallback, useState } from "react";
 import { clsx } from "clsx";
 import { Radio, X } from "lucide-react";
 import { useResource } from "@/app/features/console/hooks/useResource";
 import {
-  buttonGhost,
-  buttonPrimary,
   ErrorState,
   Notice,
-  Panel,
+  SectionHeader,
   Spinner,
+  buttonGhost,
+  buttonPrimary,
   textLink,
 } from "@/app/features/console/ui/consoleUi";
 import { catalogApi, notConnected } from "../api/catalogApi";
@@ -30,46 +34,46 @@ export function ProductBrowser(props: BrowserProps) {
   const [live, setLive] = useState(false);
   const canSearch = props.integration?.capabilities.liveSearch;
   return (
-    <Panel className="@container min-w-0">
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-brand-ink/10 px-4 py-3">
-        <div className="min-w-0">
-          <h2 className="font-semibold">{live ? "Live search" : "Stored products"}</h2>
-          <p className="mt-0.5 text-xs text-brand-ink-muted">
-            {live
-              ? "Results come directly from the store. Search again to refresh them."
-              : props.integration?.capabilities.liveVerification
-                ? "Open a product to check its current offer, or select up to five products or variants."
-                : "Prices and inventory reflect the most recent import."}
-          </p>
-        </div>
-        {canSearch && (
-          <div
-            role="group"
-            aria-label="Product source"
-            className="flex rounded-control border border-brand-ink/15 p-0.5"
-          >
-            {["Stored", "Live search"].map((name, i) => (
-              <button
-                key={name}
-                type="button"
-                aria-pressed={live === !!i}
-                className={clsx(
-                  "inline-flex items-center gap-1.5 rounded-control px-3 py-1.5 text-sm font-medium",
-                  live === !!i
-                    ? "bg-primary-100 text-brand-ink"
-                    : "text-brand-ink-muted hover:bg-brand-wash",
-                )}
-                onClick={() => setLive(!!i)}
-              >
-                {i === 1 && <Radio size={15} aria-hidden />}
-                {name}
-              </button>
-            ))}
-          </div>
-        )}
-      </div>
+    <section className="@container min-w-0">
+      <SectionHeader
+        title={live ? "Live search" : "Stored products"}
+        description={
+          live
+            ? "Results come directly from the store. Search again to refresh them."
+            : props.integration?.capabilities.liveVerification
+              ? "Open a product to check its current offer, or select up to five products or variants."
+              : "Prices and inventory reflect the most recent import."
+        }
+        actions={
+          canSearch && (
+            <div
+              role="group"
+              aria-label="Product source"
+              className="inline-flex rounded-control border border-brand-ink/12 bg-brand-mist/70 p-0.5"
+            >
+              {["Stored", "Live search"].map((name, i) => (
+                <button
+                  key={name}
+                  type="button"
+                  aria-pressed={live === !!i}
+                  className={clsx(
+                    "inline-flex h-7 items-center gap-1.5 rounded-[4px] px-2.5 text-xs font-medium transition-colors",
+                    live === !!i
+                      ? "bg-white text-brand-ink shadow-[0_1px_2px_rgba(15,23,42,0.06)]"
+                      : "text-brand-ink-muted hover:text-brand-ink",
+                  )}
+                  onClick={() => setLive(!!i)}
+                >
+                  {i === 1 && <Radio size={14} aria-hidden />}
+                  {name}
+                </button>
+              ))}
+            </div>
+          )
+        }
+      />
       <SearchView key={live ? "live" : "stored"} {...props} live={live} />
-    </Panel>
+    </section>
   );
 }
 
